@@ -1,0 +1,15 @@
+{
+  "last_run_at": "2026-12-06 03:14:00",
+  "batch": "all",
+  "succeeded": [
+    "jm",
+    "rb",
+    "bu",
+    "p",
+    "lh",
+    "jd"
+  ],
+  "failed": [],
+  "duration_ms": 0,
+  "healthy": true
+}

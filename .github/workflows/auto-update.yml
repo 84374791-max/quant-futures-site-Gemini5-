@@ -1,0 +1,53 @@
+name: Quant Futures Auto Update
+
+on:
+  schedule:
+    # 北京时间工作日 08:35(早盘前/含隔夜夜盘) / 13:05(午盘收) / 15:15(日盘收) / 23:15(夜盘收)（UTC+8 -> UTC，周末不触发，节假日自动跳过）
+    - cron: '35 0 * * 1-5'
+    - cron: '5 5 * * 1-5'
+    - cron: '15 7 * * 1-5'
+    - cron: '15 15 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      run_backtest:
+        description: '是否同步运行历史回测与参数校准'
+        required: false
+        default: 'true'
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run regression test gate
+        run: |
+          python3 scripts/run_tests.py
+          python3 scripts/maintain_events.py
+          python3 scripts/health_check.py
+      - name: Run quant engine (weekdays 08:35 / 13:05 / 15:15 / 23:15 CST, auto-skip CN holidays)
+        env:
+          QUANT_WEBHOOK_URL: ${{ secrets.QUANT_WEBHOOK_URL }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python3 scripts/auto_update.py --batch all --force
+            if [ "${{ github.event.inputs.run_backtest }}" = "true" ]; then
+              python3 scripts/backtest_calibrate.py
+            fi
+          else
+            python3 scripts/auto_update.py --batch all
+          fi
+      - name: Post-update health gate
+        run: python3 scripts/health_check.py
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/latest.json data/backtest_report.json data/signal_history.json data/events.json data/run_status.json || true
+          git diff --staged --quiet || git commit -m "chore: quant auto update $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push

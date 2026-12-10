@@ -1,0 +1,205 @@
+{
+  "week_label": "2026-12-07（周一）— 12-13（周日）",
+  "updated_at": "2026-12-05 08:35:00",
+  "events": [
+    {
+      "id": "ev_cpi",
+      "title": "中国 11 月 CPI / PPI 通胀数据（国家统计局）",
+      "timeISO": "2026-12-09T09:30:00+08:00",
+      "timeDisplay": "12月9日（周三）09:30",
+      "impact": "medium",
+      "impactLabel": "🟠 中高影响",
+      "sector": "macro",
+      "affected": [
+        {
+          "id": "lh",
+          "label": "生猪 LH"
+        },
+        {
+          "id": "jd",
+          "label": "鸡蛋 JD"
+        },
+        {
+          "id": "rb",
+          "label": "螺纹 RB"
+        },
+        {
+          "id": "jm",
+          "label": "焦煤 JM"
+        }
+      ],
+      "bullScenario": "若 PPI 同比降幅显著收窄或 CPI 食品分项企稳回升，显示内需边际修复，有助于提振黑色系估值及鸡蛋春节备货预期。",
+      "bearScenario": "若 PPI 继续下探且猪肉分项环比偏弱，将强化市场对淡季通缩与猪价承压的定价，配合 LH2703 延续空头结构。",
+      "riskAction": "09:30 盘中公布，短线易造成 15 分钟内冲高回落假动作，量化系统仅以 15:00 收盘 K 线为准，不追盘中脉冲。",
+      "sourceTitle": "国家统计局：2026年12月数据发布日程",
+      "sourceUrl": "https://data.stats.gov.cn/",
+      "archived": true
+    },
+    {
+      "id": "ev_eia",
+      "title": "美国 EIA 周度原油库存 & 产量报告",
+      "timeISO": "2026-12-09T23:30:00+08:00",
+      "timeDisplay": "12月9日（周三）23:30",
+      "impact": "medium",
+      "impactLabel": "🟠 中高影响",
+      "sector": "oils",
+      "affected": [
+        {
+          "id": "bu",
+          "label": "沥青 BU"
+        },
+        {
+          "id": "p",
+          "label": "棕榈油 P"
+        }
+      ],
+      "bullScenario": "若 EIA 原油商业库存意外大幅去库，原油 SC 自 600.6 反弹将重新触发本系统的「原油脉冲否决」，打断沥青的做空节奏。",
+      "bearScenario": "若美油产量维持高位叠加商业库存继续累库，将强化 2027 年原油过剩预期，带动 SC 跌破 600 关口并打开沥青 BU2701 下行空间。",
+      "riskAction": "沥青空单预案必须严格联动原油 SC 3 日动量，若 EIA 引发 SC 单日暴涨 >2.5%，自动暂停沥青新空单。",
+      "sourceTitle": "东方财富国内期货收评：原油库存与国际油价走势",
+      "sourceUrl": "https://futures.eastmoney.com/a/cqspl.html",
+      "archived": false
+    },
+    {
+      "id": "ev_usda",
+      "title": "USDA 12 月全球农产品供需报告（WASDE）",
+      "timeISO": "2026-12-10T01:00:00+08:00",
+      "timeDisplay": "12月10日（周四）01:00",
+      "impact": "medium",
+      "impactLabel": "🟠 中高影响",
+      "sector": "oils",
+      "affected": [
+        {
+          "id": "p",
+          "label": "棕榈油 P"
+        },
+        {
+          "id": "lh",
+          "label": "生猪 LH"
+        },
+        {
+          "id": "jd",
+          "label": "鸡蛋 JD"
+        }
+      ],
+      "bullScenario": "若 USDA 下调南美大豆产量预期或调增美豆出口与生柴压榨需求，CBOT 豆系走强将从油脂替代与饲料成本两端提振棕榈油，并封杀生猪/鸡蛋远月下跌空间。",
+      "bearScenario": "若全球大豆期末库存继续上调、南美丰产预期强化，豆油与豆粕双弱将削弱油脂估值并下移畜禽养殖饲料成本中枢，强化生猪空头趋势。",
+      "riskAction": "与美联储决议同夜公布，油脂板块叠加隔夜双重事件风险，严禁在周三夜盘提前博弈。",
+      "sourceTitle": "华鑫期货农产品周报：USDA 12月供需报告日程",
+      "sourceUrl": "https://www.shhxqh.com/home/uploadfile/2026/1202/%E3%80%90%E9%91%AB%E6%9C%9F%E6%B1%87%E3%80%91%E5%86%9C%E4%BA%A7%E5%93%81%E5%91%A8%E6%8A%A51129.pdf",
+      "archived": false
+    },
+    {
+      "id": "ev_fomc",
+      "title": "美联储 12 月 FOMC 利率决议 & SEP 点阵图",
+      "timeISO": "2026-12-10T03:00:00+08:00",
+      "timeDisplay": "12月10日（周四）03:00",
+      "impact": "high",
+      "impactLabel": "🔴 高危冲击",
+      "sector": "macro",
+      "affected": [
+        {
+          "id": "bu",
+          "label": "沥青 BU"
+        },
+        {
+          "id": "p",
+          "label": "棕榈油 P"
+        },
+        {
+          "id": "jm",
+          "label": "焦煤 JM"
+        },
+        {
+          "id": "rb",
+          "label": "螺纹 RB"
+        }
+      ],
+      "bullScenario": "12-04 美国非农爆冷减少 6,000 人后，若本次仅加息 25bp（甚至意外暂停）且点阵图下修 2027 年利率终点，美元自 105 高位回落，将系统性提振原油与大宗商品风险偏好，利多能化与油脂反弹。",
+      "bearScenario": "若美联储仍强调通胀黏性、坚持加息 25bp 且释放明年继续紧缩的鹰派点阵图，实际利率上行将压制全球工业品与原油需求预期，加速沥青与黑色系承压下行。",
+      "riskAction": "决议公布处于国内夜盘停盘与次日早盘之间（03:00），周三夜盘收盘前严禁重仓隔夜，防止周四 09:00 开盘跳空穿透吊灯止损。",
+      "sourceTitle": "搜狐/证券时报：FOMC 12月8–9日会议日程与加息预期",
+      "sourceUrl": "https://m.sohu.com/a/1109639788_115433?scm=10001.325_13-325_13.0.0-0-0-0-0.5_1334",
+      "archived": false
+    },
+    {
+      "id": "ev_mpob",
+      "title": "MPOB 马来西亚 11 月棕榈油供需报告",
+      "timeISO": "2026-12-10T12:30:00+08:00",
+      "timeDisplay": "12月10日（周四）12:30",
+      "impact": "high",
+      "impactLabel": "🔴 高危冲击",
+      "sector": "oils",
+      "affected": [
+        {
+          "id": "p",
+          "label": "棕榈油 P"
+        }
+      ],
+      "bullScenario": "若 11 月马棕产量降幅超预期、期末库存显著低于市场预估，BMD 放量上破将直接结束连棕近期的双向洗盘，触发 P2705 右侧多头突破。",
+      "bearScenario": "11 月 1–25 日马棕出口已环比下降 4%；若报告兑现“出口疲软 + 库存继续累升”，将与国内高库存形成共振，驱动 P2705 向下跌破 20 日通道。",
+      "riskAction": "报告在午间休盘时公布，下午 13:30 开盘极易瞬间跳空 1.5%–3%；建议报告前维持空仓观望，等下午盘消化 30 分钟后再看 ER 与 R:R 是否达标。",
+      "sourceTitle": "华鑫期货农产品周报：12月8–9日当周 MPOB 与 USDA 报告窗口",
+      "sourceUrl": "https://www.shhxqh.com/home/uploadfile/2026/1202/%E3%80%90%E9%91%AB%E6%9C%9F%E6%B1%87%E3%80%91%E5%86%9C%E4%BA%A7%E5%93%81%E5%91%A8%E6%8A%A51129.pdf",
+      "archived": false
+    },
+    {
+      "id": "ev_mysteel",
+      "title": "Mysteel 247 家钢厂周度铁水产量 & 螺纹产存",
+      "timeISO": "2026-12-10T14:00:00+08:00",
+      "timeDisplay": "12月10日（周四）14:00",
+      "impact": "medium",
+      "impactLabel": "🟠 中高影响",
+      "sector": "black",
+      "affected": [
+        {
+          "id": "jm",
+          "label": "焦煤 JM"
+        },
+        {
+          "id": "rb",
+          "label": "螺纹 RB"
+        }
+      ],
+      "bullScenario": "若日均铁水企稳回升（守住 225 万吨上方）且螺纹社库继续超季节性去化，将强化原料冬储补库预期，支撑焦煤 JM2705 1,360 一线企稳反抽。",
+      "bearScenario": "上期日均铁水已降至 225.18 万吨（盈利率仅 9.52%）；若本期正式跌破 225 万吨关口且螺纹厂库继续累积，焦煤将触发负反馈顺势转空。",
+      "riskAction": "225 万吨是本系统设定的焦煤核心需求门槛，周四 14:00 数据落地后结合收盘是否有效破位决定是否激活空单。",
+      "sourceTitle": "东方财富午盘播报：Mysteel 247家钢厂铁水 225.18 万吨监测",
+      "sourceUrl": "https://wap.eastmoney.com/a/202612043947524351.html",
+      "archived": false
+    },
+    {
+      "id": "ev_cewc",
+      "title": "12 月中央政治局会议 & 中央经济工作会议窗口",
+      "timeISO": "2026-12-11T18:00:00+08:00",
+      "timeDisplay": "12月8日—12日（待通稿）",
+      "impact": "high",
+      "impactLabel": "🔴 高危冲击",
+      "sector": "black",
+      "affected": [
+        {
+          "id": "rb",
+          "label": "螺纹 RB"
+        },
+        {
+          "id": "jm",
+          "label": "焦煤 JM"
+        },
+        {
+          "id": "bu",
+          "label": "沥青 BU"
+        }
+      ],
+      "bullScenario": "若会议通稿释放超预期的 2027 年财政赤字率、基建专项债或地产收储增量表态，低波动挤压已久的螺纹（3,043）与焦煤 JM2705（1,377.0）极易放量向上突破通道。",
+      "bearScenario": "若政策定调偏向“温和托底、防风险优先”而未超市场预期，黑色系将迅速回归“日均铁水 225.18 万吨 + 淡季弱需求”的现实逻辑，利空兑现回落。",
+      "riskAction": "政策通稿发布时间不固定，易在盘中或盘后引发剧烈情绪脉冲；建议等待通稿落地且日线收盘有效突破通道边界后再跟进，严禁提前猜方向重仓赌会议。",
+      "sourceTitle": "新浪财经：12月政治局会议与中央经济工作会议窗口分析",
+      "sourceUrl": "https://www.xincai.com/article/nkatexh7005959",
+      "archived": false
+    }
+  ],
+  "upcoming_count": 1,
+  "needs_weekly_refresh": false,
+  "maintained_at": "2026-12-10 21:49:33",
+  "archived_count": 1
+}
