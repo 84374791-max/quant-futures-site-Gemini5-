@@ -2659,7 +2659,8 @@ class QuantSystemTests(unittest.TestCase):
             data["updated_date"] = "2026-12-10 15:15 15:00 日盘收"
             for c in data["commodities"]:
                 c["priceDate"] = "2026-12-10"
-                c["price"] = "9,999"
+                if not c.get("tradeParams"):
+                    c["price"] = "9,999"
                 if c["id"] == "bu":
                     c["code"] = "BU2706"
             lp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
