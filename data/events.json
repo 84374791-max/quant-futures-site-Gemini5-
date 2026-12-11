@@ -58,7 +58,7 @@
       "riskAction": "沥青空单预案必须严格联动原油 SC 3 日动量，若 EIA 引发 SC 单日暴涨 >2.5%，自动暂停沥青新空单。",
       "sourceTitle": "东方财富国内期货收评：原油库存与国际油价走势",
       "sourceUrl": "https://futures.eastmoney.com/a/cqspl.html",
-      "archived": false
+      "archived": true
     },
     {
       "id": "ev_usda",
@@ -87,7 +87,7 @@
       "riskAction": "与美联储决议同夜公布，油脂板块叠加隔夜双重事件风险，严禁在周三夜盘提前博弈。",
       "sourceTitle": "华鑫期货农产品周报：USDA 12月供需报告日程",
       "sourceUrl": "https://www.shhxqh.com/home/uploadfile/2026/1202/%E3%80%90%E9%91%AB%E6%9C%9F%E6%B1%87%E3%80%91%E5%86%9C%E4%BA%A7%E5%93%81%E5%91%A8%E6%8A%A51129.pdf",
-      "archived": false
+      "archived": true
     },
     {
       "id": "ev_fomc",
@@ -120,7 +120,7 @@
       "riskAction": "决议公布处于国内夜盘停盘与次日早盘之间（03:00），周三夜盘收盘前严禁重仓隔夜，防止周四 09:00 开盘跳空穿透吊灯止损。",
       "sourceTitle": "搜狐/证券时报：FOMC 12月8–9日会议日程与加息预期",
       "sourceUrl": "https://m.sohu.com/a/1109639788_115433?scm=10001.325_13-325_13.0.0-0-0-0-0.5_1334",
-      "archived": false
+      "archived": true
     },
     {
       "id": "ev_mpob",
@@ -141,7 +141,7 @@
       "riskAction": "报告在午间休盘时公布，下午 13:30 开盘极易瞬间跳空 1.5%–3%；建议报告前维持空仓观望，等下午盘消化 30 分钟后再看 ER 与 R:R 是否达标。",
       "sourceTitle": "华鑫期货农产品周报：12月8–9日当周 MPOB 与 USDA 报告窗口",
       "sourceUrl": "https://www.shhxqh.com/home/uploadfile/2026/1202/%E3%80%90%E9%91%AB%E6%9C%9F%E6%B1%87%E3%80%91%E5%86%9C%E4%BA%A7%E5%93%81%E5%91%A8%E6%8A%A51129.pdf",
-      "archived": false
+      "archived": true
     },
     {
       "id": "ev_mysteel",
@@ -166,7 +166,7 @@
       "riskAction": "225 万吨是本系统设定的焦煤核心需求门槛，周四 14:00 数据落地后结合收盘是否有效破位决定是否激活空单。",
       "sourceTitle": "东方财富午盘播报：Mysteel 247家钢厂铁水 225.18 万吨监测",
       "sourceUrl": "https://wap.eastmoney.com/a/202612043947524351.html",
-      "archived": false
+      "archived": true
     },
     {
       "id": "ev_cewc",
@@ -200,6 +200,6 @@
   ],
   "upcoming_count": 1,
   "needs_weekly_refresh": false,
-  "maintained_at": "2026-12-10 23:03:54",
-  "archived_count": 1
+  "maintained_at": "2026-12-11 15:36:29",
+  "archived_count": 6
 }
