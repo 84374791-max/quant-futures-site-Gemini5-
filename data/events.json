@@ -195,11 +195,11 @@
       "riskAction": "政策通稿发布时间不固定，易在盘中或盘后引发剧烈情绪脉冲；建议等待通稿落地且日线收盘有效突破通道边界后再跟进，严禁提前猜方向重仓赌会议。",
       "sourceTitle": "新浪财经：12月政治局会议与中央经济工作会议窗口分析",
       "sourceUrl": "https://www.xincai.com/article/nkatexh7005959",
-      "archived": false
+      "archived": true
     }
   ],
-  "upcoming_count": 1,
-  "needs_weekly_refresh": false,
-  "maintained_at": "2026-12-11 15:36:29",
-  "archived_count": 6
+  "upcoming_count": 0,
+  "needs_weekly_refresh": true,
+  "maintained_at": "2026-12-14 17:37:24",
+  "archived_count": 7
 }
