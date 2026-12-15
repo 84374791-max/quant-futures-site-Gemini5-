@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-15 19:59:27",
+  "updated_at": "2026-12-16 03:49:19",
   "summary": {
     "total_records": 29,
     "directional_trades": 8,
@@ -120,7 +120,7 @@
       "contract": "P2705",
       "signal": "watch",
       "label": "⏸ 观望",
-      "ref_price": 8893.0,
+      "ref_price": 8932.0,
       "entry_low": null,
       "entry_high": null,
       "entry_mid": null,
@@ -137,7 +137,7 @@
       "contract": "BU2703",
       "signal": "watch",
       "label": "⏸ 观望",
-      "ref_price": 3922.0,
+      "ref_price": 3920.0,
       "entry_low": null,
       "entry_high": null,
       "entry_mid": null,
@@ -146,7 +146,7 @@
       "tp1": null,
       "outcome": "watch",
       "r_multiple": null,
-      "note": "震荡无趋势（ER=0.10），暂不入场"
+      "note": "震荡无趋势（ER=0.11），暂不入场"
     },
     {
       "date": "2026-12-15",
@@ -154,7 +154,7 @@
       "contract": "RB2705",
       "signal": "watch",
       "label": "⏸ 观望",
-      "ref_price": 2949.0,
+      "ref_price": 2961.0,
       "entry_low": null,
       "entry_high": null,
       "entry_mid": null,
@@ -163,7 +163,7 @@
       "tp1": null,
       "outcome": "watch",
       "r_multiple": null,
-      "note": "震荡无趋势（ER=0.09），暂不入场"
+      "note": "震荡无趋势（ER=0.03），暂不入场"
     },
     {
       "date": "2026-12-15",
@@ -171,7 +171,7 @@
       "contract": "JM2705",
       "signal": "watch",
       "label": "⏸ 观望",
-      "ref_price": 1357.5,
+      "ref_price": 1358.5,
       "entry_low": null,
       "entry_high": null,
       "entry_mid": null,
