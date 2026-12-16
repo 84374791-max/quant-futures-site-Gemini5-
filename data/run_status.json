@@ -1,5 +1,5 @@
 {
-  "last_run_at": "2026-12-17 01:55:21",
+  "last_run_at": "2026-12-17 06:37:03",
   "batch": "all",
   "succeeded": [
     "jm",
@@ -11,6 +11,6 @@
   ],
   "failed": [],
   "mismatch_ids": [],
-  "duration_ms": 101566,
+  "duration_ms": 109532,
   "healthy": true
 }
