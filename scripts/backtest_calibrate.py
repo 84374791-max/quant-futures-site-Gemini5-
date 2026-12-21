@@ -11,7 +11,7 @@ from pathlib import Path
 SYMBOL_MAP = {
     "jm": {"name": "焦煤", "contract": "JM2705", "sina": "JM0", "em": "114.jm2705", "mult": 60, "tick": 0.5, "fee_rt": 18.0, "er_min": 0.35, "atr_mult": 2.0},
     "rb": {"name": "螺纹钢", "contract": "RB2705", "sina": "RB0", "em": "113.rb2705", "mult": 10, "tick": 1.0, "fee_rt": 6.0,  "er_min": 0.35, "atr_mult": 2.0},
-    "bu": {"name": "沥青", "contract": "BU2703", "sina": "BU0", "em": "113.bu2703", "mult": 10, "tick": 1.0, "fee_rt": 8.0,  "er_min": 0.35, "atr_mult": 2.0},
+    "bu": {"name": "沥青", "contract": "BU2706", "sina": "BU0", "em": "113.bu2706", "mult": 10, "tick": 1.0, "fee_rt": 8.0,  "er_min": 0.35, "atr_mult": 2.0},
     "p":  {"name": "棕榈油", "contract": "P2705",  "sina": "P0",  "em": "114.p2705",  "mult": 10, "tick": 2.0, "fee_rt": 6.0,  "er_min": 0.35, "atr_mult": 2.2},
     "lh": {"name": "生猪", "contract": "LH2703", "sina": "LH0", "em": "114.lh2703", "mult": 16, "tick": 5.0, "fee_rt": 35.0, "er_min": 0.32, "atr_mult": 1.8},
     "jd": {"name": "鸡蛋", "contract": "JD2706", "sina": "JD0", "em": "114.jd2706", "mult": 10, "tick": 1.0, "fee_rt": 10.0, "er_min": 0.32, "atr_mult": 1.8},
@@ -54,7 +54,15 @@ def sanitize_rows(rows: list) -> list:
             d = str(r["date"])[:10]
             o, h, l, c = float(r["open"]), float(r["high"]), float(r["low"]), float(r["close"])
             if d and o > 0 and h > 0 and l > 0 and c > 0 and h >= max(o, c) and l <= min(o, c):
-                by_date[d] = {"date": d, "open": o, "high": h, "low": l, "close": c}
+                rec = {"date": d, "open": o, "high": h, "low": l, "close": c}
+                if r.get("oi") is not None and float(r["oi"]) > 0:
+                    rec["oi"] = float(r["oi"])
+                if r.get("volume") is not None and float(r["volume"]) > 0:
+                    rec["volume"] = float(r["volume"])
+                for opt_k in ("roll_yield_pct", "fund_score", "spot_price", "basis_pct", "inv_days", "inv_score", "demand_score", "cycle_score", "event_shock"):
+                    if r.get(opt_k) is not None:
+                        rec[opt_k] = float(r[opt_k])
+                by_date[d] = rec
         except Exception:
             continue
     ordered = [by_date[k] for k in sorted(by_date.keys())]
@@ -109,7 +117,10 @@ def parse_em_history_lines(klines: list) -> list:
     for line in (klines or []):
         try:
             parts = str(line).split(",")
-            rows.append({"date": parts[0], "open": float(parts[1]), "close": float(parts[2]), "high": float(parts[3]), "low": float(parts[4])})
+            rec = {"date": parts[0], "open": float(parts[1]), "close": float(parts[2]), "high": float(parts[3]), "low": float(parts[4])}
+            if len(parts) > 5 and parts[5] not in ("", "-", "--") and float(parts[5]) > 0:
+                rec["volume"] = float(parts[5])
+            rows.append(rec)
         except Exception:
             continue
     return sanitize_rows(rows)
@@ -119,7 +130,12 @@ def parse_sina_history_array(arr: list) -> list:
     rows = []
     for r in (arr or []):
         try:
-            rows.append({"date": str(r["d"]), "open": float(r["o"]), "high": float(r["h"]), "low": float(r["l"]), "close": float(r["c"])})
+            rec = {"date": str(r["d"]), "open": float(r["o"]), "high": float(r["h"]), "low": float(r["l"]), "close": float(r["c"])}
+            if r.get("p") is not None and float(r["p"]) > 0:
+                rec["oi"] = float(r["p"])
+            if r.get("v") is not None and float(r["v"]) > 0:
+                rec["volume"] = float(r["v"])
+            rows.append(rec)
         except Exception:
             continue
     return sanitize_rows(rows)
@@ -128,7 +144,7 @@ def parse_sina_history_array(arr: list) -> list:
 def fetch_history(cfg: dict, limit: int = 500, em_secid: str = None):
     try:
         secid = em_secid or cfg["em"]
-        url = f"https://push2his.eastmoney.com/api/qt/stock/kline/get?secid={secid}&fields1=f1,f2&fields2=f51,f52,f53,f54,f55&klt=101&fqt=0&end=20500101&lmt={limit}"
+        url = f"https://push2his.eastmoney.com/api/qt/stock/kline/get?secid={secid}&fields1=f1,f2&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=0&end=20500101&lmt={limit}"
         req = urllib.request.Request(url, headers=HEADERS)
         with urllib.request.urlopen(req, timeout=15, context=ssl.create_default_context()) as r:
             klines = (json.loads(r.read().decode("utf-8", errors="ignore")).get("data") or {}).get("klines") or []
@@ -148,26 +164,84 @@ def fetch_history(cfg: dict, limit: int = 500, em_secid: str = None):
     return adj_rows, label
 
 
-def generate_synthetic_rows(seed: int = 42, n: int = 360, base: float = 3000.0):
-    """离线压力测试用合成行情（含趋势段 + 震荡段 + 偶发跳空）。"""
+def generate_synthetic_rows(seed: int = 42, n: int = 420, base: float = 3000.0):
+    """离线多状态合成日线（用于无外网验证算法逻辑与三因子样本外A/B对比）：
+    显式模拟国内期货典型微观结构——真趋势增仓、减仓诱多/诱空假突破、深度Back/Contango展期陷阱与基本面周期。
+    """
     rng = random.Random(seed)
     rows = []
-    p = base
+    px = base
+    oi = 120000.0
+    d0 = datetime.date(2025, 1, 2)
+    # 贴近国内期货真实周期长度：真趋势(26天)、减仓诱多/诱空假突破(7天)后快速反杀(12天)、震荡洗盘(18天)
+    schedule = [
+        ("true_bull", 26, +0.0038, 0.010, +0.014, +5.5,  +0.62),
+        ("fake_bull",  7, +0.0068, 0.008, -0.028, -10.5, -0.58),
+        ("revert_dn", 12, -0.0065, 0.010, +0.012, -4.5,  -0.55),
+        ("chop",      18,  0.0000, 0.008,  0.000,  0.0,   0.00),
+        ("true_bear", 26, -0.0036, 0.010, +0.014, -5.5,  -0.62),
+        ("fake_bear",  7, -0.0065, 0.008, -0.028, +11.0, +0.60),
+        ("revert_up", 12, +0.0065, 0.010, +0.012, +6.0,  +0.58),
+    ]
+    expanded = []
+    for item_s in schedule:
+        expanded.extend([item_s] * item_s[1])
     for i in range(n):
-        regime = (i // 45) % 3
-        drift = 0.0022 if regime == 0 else (-0.0020 if regime == 1 else 0.0)
-        vol = 0.011
+        _, _, drift, vol, oi_drift, ry_base, f_base = expanded[i % len(expanded)]
         ret = drift + rng.gauss(0, vol)
-        o = p * (1.0 + rng.gauss(0, 0.002))
-        c = max(100.0, o * (1.0 + ret))
-        h = max(o, c) * (1.0 + abs(rng.gauss(0, 0.004)))
-        l = min(o, c) * (1.0 - abs(rng.gauss(0, 0.004)))
-        rows.append({"date": f"D{i+1:03d}", "open": round(o, 2), "high": round(h, 2), "low": round(l, 2), "close": round(c, 2)})
-        p = c
+        o = px
+        c = max(base * 0.4, o * (1.0 + ret))
+        h = max(o, c) * (1.0 + abs(rng.gauss(0, 0.0045)))
+        l = min(o, c) * (1.0 - abs(rng.gauss(0, 0.0045)))
+        oi = max(35000.0, min(360000.0, oi * (1.0 + oi_drift + rng.gauss(0, 0.006))))
+        ry = round(ry_base + rng.gauss(0, 1.2), 2)
+        fs = round(max(-1.0, min(1.0, f_base + rng.gauss(0, 0.08))), 3)
+        vol_mult = 2.05 if expanded[i % len(expanded)][0] in ("fake_bull", "fake_bear") else 1.0
+        vol_bar = round(max(10000.0, 90000.0 * vol_mult * rng.uniform(0.8, 1.25)), 1)
+        basis_p = round(ry * 0.45 + rng.gauss(0, 0.8), 2)
+        spot_p = round(c / max(0.7, 1.0 - basis_p / 100.0), 2)
+        inv_d = round(max(6.0, min(28.0, 15.0 - fs * 7.0 + rng.gauss(0, 0.8))), 2)
+        ev_shk = round(fs * 0.7 if expanded[i % len(expanded)][0] in ("revert_dn", "revert_up") else 0.0, 3)
+        rows.append({
+            "date": (d0 + datetime.timedelta(days=i)).isoformat(),
+            "open": round(o, 2),
+            "high": round(h, 2),
+            "low": round(l, 2),
+            "close": round(c, 2),
+            "oi": round(oi, 1),
+            "volume": vol_bar,
+            "roll_yield_pct": ry,
+            "fund_score": fs,
+            "spot_price": spot_p,
+            "basis_pct": basis_p,
+            "inv_days": inv_d,
+            "inv_score": fs,
+            "demand_score": round(max(-1.0, min(1.0, fs * 0.85)), 3),
+            "cycle_score": round(0.35 * math.sin(i / 25.0), 3),
+            "event_shock": ev_shk,
+        })
+        px = c
     return rows
 
 
-def run_backtest(rows: list, er_min: float, atr_mult: float, cfg: dict, equity_init: float = 500000.0):
+def compare_oos_ab(rows: list, cfg: dict) -> dict:
+    """同一 Walk-Forward 样本外窗口（后30%数据）严格 A/B/C 对比：
+    - baseline：原纯量价 CTA（仅 ER + MA20 + ATR20 + R:R≥1.8）
+    - oi_ts：量价 + 持仓量共振 + 期限结构
+    - full_3factor：量价 + 持仓量共振 + 期限结构 + 基本面量化
+    """
+    split = int(len(rows) * 0.70)
+    test_rows = rows[max(0, split - 25):]
+    er_min = cfg["er_min"]
+    atr_mult = cfg["atr_mult"]
+    res = {}
+    for mode in ("baseline", "oi_ts", "full_3factor"):
+        res[mode] = run_backtest(test_rows, er_min, atr_mult, cfg, factor_mode=mode)
+    res["filtered_oi_ts"] = res["baseline"]["trades"] - res["oi_ts"]["trades"]
+    res["filtered_full"] = res["baseline"]["trades"] - res["full_3factor"]["trades"]
+    return res
+
+def run_backtest(rows: list, er_min: float, atr_mult: float, cfg: dict, equity_init: float = 500000.0, factor_mode: str = "baseline"):
     """无前视偏差日线回测：t 日收盘信号 -> t+1 日开盘价 + 2 tick 滑点成交。"""
     n = len(rows)
     if n < 60:
@@ -312,10 +386,29 @@ def run_backtest(rows: list, er_min: float, atr_mult: float, cfg: dict, equity_i
             volatility = sum(abs(closes[k] - closes[k-1]) for k in range(1, len(closes))) or 1e-6
             er = direction / volatility
             if gap <= 2.5 * atr20 and er >= er_min:
-                if bar["close"] > ma20:
-                    pending = 1
-                elif bar["close"] < ma20:
-                    pending = -1
+                cand = 1 if bar["close"] > ma20 else (-1 if bar["close"] < ma20 else 0)
+                # 多因子样本外过滤（严格仅用 i 日及以前数据，零前视偏差）
+                if cand != 0 and factor_mode in ("oi_ts", "full_3factor"):
+                    # (a) 持仓量(OI)减仓虚破拦截
+                    oi_win = [float(rows[j].get("oi", 0.0)) for j in range(i-19, i+1) if float(rows[j].get("oi", 0.0)) > 0]
+                    if len(oi_win) >= 10 and float(rows[i].get("oi", 0.0)) > 0 and float(rows[i-5].get("oi", 0.0)) > 0:
+                        oi_ma5 = sum(oi_win[-5:]) / 5.0
+                        oi_ma20 = sum(oi_win) / len(oi_win)
+                        oi_ratio = oi_ma5 / max(oi_ma20, 1e-6)
+                        oi_chg5 = (float(rows[i]["oi"]) / float(rows[i-5]["oi"]) - 1.0) * 100.0
+                        if oi_ratio < 0.92 and oi_chg5 <= -4.0:
+                            cand = 0
+                    # (b) 期限结构（年化展期收益）逆势拦截
+                    if cand != 0 and bar.get("roll_yield_pct") is not None:
+                        ry = float(bar["roll_yield_pct"])
+                        if (cand == -1 and ry >= 8.0) or (cand == 1 and ry <= -8.0):
+                            cand = 0
+                    # (c) 基本面量化背离拦截（仅 full_3factor 启用）
+                    if cand != 0 and factor_mode == "full_3factor" and bar.get("fund_score") is not None:
+                        fs = float(bar["fund_score"])
+                        if (cand == 1 and fs <= -0.45 and er < er_min + 0.10) or (cand == -1 and fs >= 0.45 and er < er_min + 0.10):
+                            cand = 0
+                pending = cand
 
         # 3b. Force mark-to-market settlement on final bar if position remains open (prevents hidden unrealized loss)
         if i == n - 1 and pos != 0 and not is_limit_bar:
@@ -452,15 +545,493 @@ def walk_forward_calibrate(rows: list, cfg: dict):
     }
 
 
+
+# ==============================================================================
+# V9 正交四层 10 因子验证引擎（仅用于 --v9-ab-compare 样本外交叉验证，不改写实盘主信号）
+# 10 因子映射：
+#   L1 供需与周期层: 库存 + 库存天数 + 需求 + 周期(月度季节性)
+#   L2 现货与基差层: 现货价 -> 真实基差率 + 期限结构
+#   L3 量仓与对撞层: 持仓增减(四象限) + 成交量(量比/Vol-OI) + 多空对撞(微观绞肉机 + 跨维降仓)
+#   L4 事件与执行层: 事件半衰期TTL + V8分层入场/10日慢通道/15日MA20洗盘熔断/2.2R吊灯追踪
+# ==============================================================================
+
+def compute_v9_micro_collision(rows: list, idx: int) -> dict:
+    """L3 量仓微结构与多空对撞评估（严格仅用 idx 及以前数据，零前视偏差）。"""
+    bar = rows[idx]
+    prev = rows[idx - 1] if idx > 0 else bar
+    ret = (bar["close"] / max(prev["close"], 1e-6) - 1.0) * 100.0
+    bar_range = max(bar["high"] - bar["low"], 1e-6)
+    body_ratio = abs(bar["close"] - bar["open"]) / bar_range
+
+    win = rows[max(0, idx - 19): idx + 1]
+    ois = [float(r.get("oi", 0.0)) for r in win if float(r.get("oi", 0.0)) > 0]
+    vols = [float(r.get("volume", 0.0)) for r in win if float(r.get("volume", 0.0)) > 0]
+
+    oi_ratio, oi_chg5, oi_chg1, oi_quadrant = 1.0, 0.0, 0.0, "数据缺省"
+    shrinking_veto = False
+    if len(ois) >= 10 and float(bar.get("oi", 0.0)) > 0 and idx >= 5 and float(rows[idx - 5].get("oi", 0.0)) > 0:
+        oi_ma5 = sum(ois[-5:]) / 5.0
+        oi_ma20 = sum(ois) / len(ois)
+        oi_ratio = oi_ma5 / max(oi_ma20, 1e-6)
+        oi_chg5 = (float(bar["oi"]) / float(rows[idx - 5]["oi"]) - 1.0) * 100.0
+        if float(prev.get("oi", 0.0)) > 0:
+            oi_chg1 = (float(bar["oi"]) / float(prev["oi"]) - 1.0) * 100.0
+        shrinking_veto = (oi_ratio < 0.92) and (oi_chg5 <= -4.0)
+        if ret >= 0 and oi_chg1 >= 0:
+            oi_quadrant = "增仓上涨"
+        elif ret >= 0 and oi_chg1 < 0:
+            oi_quadrant = "减仓上涨"
+        elif ret < 0 and oi_chg1 >= 0:
+            oi_quadrant = "增仓下跌"
+        else:
+            oi_quadrant = "减仓下跌"
+
+    vol_ratio, crowding = 1.0, 1.0
+    if len(vols) >= 10 and float(bar.get("volume", 0.0)) > 0:
+        vol_ma20 = sum(vols) / len(vols)
+        vol_ratio = float(bar["volume"]) / max(vol_ma20, 1e-6)
+        if len(ois) >= 10 and float(bar.get("oi", 0.0)) > 0:
+            paired = [float(r["volume"]) / float(r["oi"]) for r in win if float(r.get("volume", 0.0)) > 0 and float(r.get("oi", 0.0)) > 0]
+            if paired:
+                crowding = (float(bar["volume"]) / float(bar["oi"])) / max(sum(paired) / len(paired), 1e-6)
+
+    micro_collision = 0.0
+    if vol_ratio >= 1.45 and body_ratio <= 0.35 and (oi_chg1 >= 1.5 or crowding >= 1.45):
+        micro_collision = min(1.0, (vol_ratio - 1.0) * 0.5 + (0.45 - body_ratio) * 1.2)
+
+    return {
+        "oi_ratio": round(oi_ratio, 3),
+        "oi_chg5": round(oi_chg5, 2),
+        "oi_chg1": round(oi_chg1, 2),
+        "oi_quadrant": oi_quadrant,
+        "shrinking_veto": shrinking_veto,
+        "vol_ratio": round(vol_ratio, 3),
+        "crowding": round(crowding, 3),
+        "body_ratio": round(body_ratio, 3),
+        "micro_collision": round(micro_collision, 3),
+        "collision_veto": micro_collision >= 0.45,
+    }
+
+
+def compute_v9_basis_layer(futures_px: float, spot_px=None, roll_yield_pct=None) -> dict:
+    """L2 现货价、真实基差率与期限结构正交安全边际层（缺失现货价时优雅降级为仅用期限结构）。"""
+    basis, basis_pct, basis_score = None, None, None
+    if spot_px is not None and float(spot_px) > 0 and futures_px > 0:
+        sp = float(spot_px)
+        basis = sp - float(futures_px)
+        basis_pct = (basis / sp) * 100.0
+        basis_score = max(-1.0, min(1.0, basis_pct / 6.0))
+
+    ts_score = None
+    if roll_yield_pct is not None:
+        ts_score = max(-1.0, min(1.0, float(roll_yield_pct) / 10.0))
+
+    if basis_score is not None and ts_score is not None:
+        spread_layer = 0.60 * basis_score + 0.40 * ts_score
+    elif basis_score is not None:
+        spread_layer = basis_score
+    elif ts_score is not None:
+        spread_layer = ts_score
+    else:
+        spread_layer = 0.0
+
+    return {
+        "basis": round(basis, 2) if basis is not None else None,
+        "basis_pct": round(basis_pct, 2) if basis_pct is not None else None,
+        "spread_layer": round(spread_layer, 3),
+        "veto_dir": "bull" if spread_layer <= -0.55 else ("bear" if spread_layer >= 0.55 else None),
+    }
+
+
+def compute_v9_event_decay(events: list, ref_date: datetime.date) -> float:
+    """L4 事件半衰期衰减合成：仅计入未过期的有效事件冲击，自动线性衰减并钳位至 [-1, +1]。"""
+    total = 0.0
+    for ev in (events or []):
+        try:
+            ev_date = datetime.date.fromisoformat(str(ev.get("date", ""))[:10])
+            ttl = max(1, int(ev.get("ttl_days", 5)))
+            age = (ref_date - ev_date).days
+            if 0 <= age < ttl:
+                rem_ratio = (ttl - age) / float(ttl)
+                direction = 1.0 if float(ev.get("direction", 0)) >= 0 else -1.0
+                strength = max(0.0, min(1.0, float(ev.get("strength", 0.0))))
+                total += direction * strength * rem_ratio
+        except Exception:
+            continue
+    return round(max(-1.0, min(1.0, total)), 3)
+
+
+def compute_v9_fund_cycle_layer(fund_rec: dict, ref_date: datetime.date) -> dict:
+    """L1 供需、库存天数与季节性周期正交层（含超期自动衰减归零保护）。"""
+    if not isinstance(fund_rec, dict):
+        return {"fund_layer": 0.0, "cycle_score": 0.0, "stale": False}
+    month_idx = max(0, min(11, ref_date.month - 1))
+    ms = fund_rec.get("monthly_seasonality")
+    if isinstance(ms, list) and len(ms) == 12:
+        cycle_score = max(-1.0, min(1.0, float(ms[month_idx])))
+    else:
+        cycle_score = max(-1.0, min(1.0, float(fund_rec.get("cycle_score", 0.0))))
+
+    stale = False
+    upd = str(fund_rec.get("updated_at") or "")[:10]
+    max_age = int(fund_rec.get("max_age_days", 14))
+    if upd:
+        try:
+            if (ref_date - datetime.date.fromisoformat(upd)).days > max_age:
+                stale = True
+        except Exception:
+            stale = True
+
+    if stale:
+        return {"fund_layer": round(0.20 * cycle_score, 3), "cycle_score": round(cycle_score, 3), "stale": True}
+
+    inv_score = max(-1.0, min(1.0, float(fund_rec.get("inventory_score", 0.0))))
+    if fund_rec.get("inventory_days") is not None and float(fund_rec["inventory_days"]) > 0:
+        norm_d = max(1.0, float(fund_rec.get("inventory_days_normal", 15.0)))
+        inv_days_score = max(-1.0, min(1.0, (norm_d - float(fund_rec["inventory_days"])) / (norm_d * 0.5)))
+    else:
+        inv_days_score = inv_score
+    demand_score = max(-1.0, min(1.0, float(fund_rec.get("demand_score", fund_rec.get("demand_margin_score", 0.0)))))
+    fund_layer = 0.35 * inv_days_score + 0.15 * inv_score + 0.30 * demand_score + 0.20 * cycle_score
+    return {
+        "fund_layer": round(max(-1.0, min(1.0, fund_layer)), 3),
+        "cycle_score": round(cycle_score, 3),
+        "stale": False,
+    }
+
+
+def run_backtest_v9(rows: list, er_min: float, atr_mult: float, cfg: dict, mode: str = "v9_ortho", fund_rec: dict = None, equity_init: float = 500000.0) -> dict:
+    """V0 / V8 / V9_ortho 零前视偏差回测对比内核（用于第 5 轮真实 500 日行情交叉验证）。"""
+    if mode == "v0":
+        return run_backtest(rows, er_min, atr_mult, cfg, equity_init=equity_init, factor_mode="baseline")
+
+    n = len(rows)
+    if n < 60:
+        return run_backtest([], er_min, atr_mult, cfg, equity_init=equity_init)
+
+    mult = cfg["mult"]
+    slip = cfg["tick"] * 2.0
+    fee = cfg["fee_rt"]
+    tp_mult = compute_tp_mult(atr_mult)
+
+    equity = equity_init
+    prev_mtm_eq = equity_init
+    peak = equity_init
+    max_dd = 0.0
+    daily_rets, r_multiples = [], []
+    gross_win, gross_loss, wins = 0.0, 0.0, 0
+    cur_consec, max_consec = 0, 0
+    long_trades, short_trades = 0, 0
+    collision_blocks, cross_half_sizes = 0, 0
+
+    pos = None  # dict: dir, entry, stop, tp2, risk, atr, size, hold, best_px, trail
+    pending = None  # dict: dir, limit_px, size, atr
+
+    for i in range(25, n):
+        bar = rows[i]
+        is_limit_bar = (bar["high"] - bar["low"]) <= 1e-6
+
+        # 1. Attempt tiered near-price fill for pending signal (zero lookahead)
+        if pending is not None and pos is None:
+            if not is_limit_bar:
+                d = pending["dir"]
+                filled = (bar["low"] <= pending["limit_px"]) if d == 1 else (bar["high"] >= pending["limit_px"])
+                if filled:
+                    fill_px = (min(bar["open"], pending["limit_px"]) + slip) if d == 1 else (max(bar["open"], pending["limit_px"]) - slip)
+                    atr20 = pending["atr"]
+                    stop_px = (fill_px - atr_mult * atr20) if d == 1 else (fill_px + atr_mult * atr20)
+                    tp2_px = (fill_px + max(4.5, tp_mult * 1.35) * atr20) if d == 1 else (fill_px - max(4.5, tp_mult * 1.35) * atr20)
+                    risk = max(abs(fill_px - stop_px), 1e-6)
+                    pos = {"dir": d, "entry": fill_px, "stop": stop_px, "tp2": tp2_px, "risk": risk,
+                           "atr": atr20, "size": pending["size"], "hold": 0, "best_px": fill_px, "trail": False}
+            pending = None
+
+        # 2. Manage open position with 2.2R Chandelier Trailing Stop
+        if pos is not None and not is_limit_bar:
+            pos["hold"] += 1
+            d = pos["dir"]
+            exit_px = None
+            if d == 1:
+                pos["best_px"] = max(pos["best_px"], bar["high"])
+                if bar["low"] <= pos["stop"]:
+                    exit_px = min(bar["open"], pos["stop"]) - slip
+                elif bar["high"] >= pos["tp2"]:
+                    exit_px = max(bar["open"], pos["tp2"]) - slip
+                elif pos["hold"] >= 20:
+                    exit_px = bar["close"] - slip
+                else:
+                    if (pos["best_px"] - pos["entry"]) / pos["risk"] >= 2.2:
+                        pos["trail"] = True
+                    if pos["trail"]:
+                        pos["stop"] = max(pos["stop"], pos["best_px"] - 1.5 * pos["atr"])
+            else:
+                pos["best_px"] = min(pos["best_px"], bar["low"])
+                if bar["high"] >= pos["stop"]:
+                    exit_px = max(bar["open"], pos["stop"]) + slip
+                elif bar["low"] <= pos["tp2"]:
+                    exit_px = min(bar["open"], pos["tp2"]) + slip
+                elif pos["hold"] >= 20:
+                    exit_px = bar["close"] + slip
+                else:
+                    if (pos["entry"] - pos["best_px"]) / pos["risk"] >= 2.2:
+                        pos["trail"] = True
+                    if pos["trail"]:
+                        pos["stop"] = min(pos["stop"], pos["best_px"] + 1.5 * pos["atr"])
+
+            if exit_px is not None:
+                pnl_raw = ((exit_px - pos["entry"]) if d == 1 else (pos["entry"] - exit_px)) * mult * pos["size"] - fee
+                r_m = (((exit_px - pos["entry"]) if d == 1 else (pos["entry"] - exit_px)) / pos["risk"]) * pos["size"]
+                equity += pnl_raw
+                r_multiples.append(r_m)
+                if d == 1:
+                    long_trades += 1
+                else:
+                    short_trades += 1
+                if pnl_raw > 0:
+                    wins += 1
+                    gross_win += pnl_raw
+                    cur_consec = 0
+                else:
+                    gross_loss += abs(pnl_raw)
+                    cur_consec += 1
+                    max_consec = max(max_consec, cur_consec)
+                pos = None
+
+        # 3. Signal generation at bar i close
+        if pos is None and i < n - 1:
+            closes = [rows[j]["close"] for j in range(i - 20, i + 1)]
+            ma20 = sum(closes[-20:]) / 20.0
+            ma20_prev5 = sum(rows[j]["close"] for j in range(i - 24, i - 4)) / 20.0
+            ma20_slope = ma20 - ma20_prev5
+            trs = [max(rows[j]["high"] - rows[j]["low"], abs(rows[j]["high"] - rows[j - 1]["close"]), abs(rows[j]["low"] - rows[j - 1]["close"])) for j in range(i - 19, i + 1)]
+            atr20 = sum(trs) / 20.0
+            gap = abs(bar["open"] - rows[i - 1]["close"])
+            er = abs(closes[-1] - closes[0]) / max(sum(abs(closes[k] - closes[k - 1]) for k in range(1, len(closes))), 1e-6)
+
+            # 15-bar MA20 flip whipsaw guard
+            flips, prev_side = 0, None
+            for k in range(i - 14, i + 1):
+                mk = sum(rows[j]["close"] for j in range(k - 19, k + 1)) / 20.0
+                side = 1 if rows[k]["close"] >= mk else -1
+                if prev_side is not None and side != prev_side:
+                    flips += 1
+                prev_side = side
+
+            h10_prev = max(rows[j]["close"] for j in range(i - 10, i))
+            l10_prev = min(rows[j]["close"] for j in range(i - 10, i))
+            micro = compute_v9_micro_collision(rows, i)
+
+            cand = 0
+            size = 1.0
+            if atr20 > 1e-6 and gap <= 2.5 * atr20 and flips < 3 and not micro["shrinking_veto"]:
+                if (er >= er_min and bar["close"] > ma20) or (bar["close"] > h10_prev and ma20_slope > 0 and er >= 0.22):
+                    cand = 1
+                elif (er >= er_min and bar["close"] < ma20) or (bar["close"] < l10_prev and ma20_slope < 0 and er >= 0.22):
+                    cand = -1
+
+            if cand != 0 and mode == "v9_ortho":
+                # L3 Microstructure Bull-Bear Collision veto
+                if micro["collision_veto"]:
+                    cand = 0
+                    collision_blocks += 1
+                else:
+                    try:
+                        bar_dt = datetime.date.fromisoformat(str(bar["date"])[:10])
+                    except Exception:
+                        bar_dt = datetime.date.today()
+
+                    # L1 Fundamental + Inventory Days + Demand + Cycle
+                    if bar.get("inv_days") is not None and bar.get("demand_score") is not None:
+                        inv_d_s = max(-1.0, min(1.0, (15.0 - float(bar["inv_days"])) / 7.5))
+                        inv_s = float(bar.get("inv_score", inv_d_s))
+                        dem_s = float(bar["demand_score"])
+                        cyc_s = float(bar.get("cycle_score", 0.0))
+                        fund_layer = 0.35 * inv_d_s + 0.15 * inv_s + 0.30 * dem_s + 0.20 * cyc_s
+                    else:
+                        fc = compute_v9_fund_cycle_layer(fund_rec, bar_dt)
+                        fund_layer = fc["fund_layer"]
+
+                    # L2 Spot-Basis + Term Structure
+                    sp_px = bar.get("spot_price")
+                    ry = bar.get("roll_yield_pct")
+                    b_res = compute_v9_basis_layer(bar["close"], spot_px=sp_px, roll_yield_pct=ry)
+                    spread_layer = b_res["spread_layer"]
+
+                    # L4 Event shock decay
+                    if bar.get("event_shock") is not None:
+                        ev_shock = float(bar["event_shock"])
+                    else:
+                        ev_shock = compute_v9_event_decay((fund_rec or {}).get("events", []), bar_dt)
+
+                    # Orthogonal vetoes & cross-dimensional collision sizing
+                    if (cand == 1 and ev_shock <= -0.45) or (cand == -1 and ev_shock >= 0.45):
+                        cand = 0
+                    elif (cand == 1 and spread_layer <= -0.55) or (cand == -1 and spread_layer >= 0.55):
+                        cand = 0
+                    elif (cand == 1 and fund_layer <= -0.45 and er < 0.45) or (cand == -1 and fund_layer >= 0.45 and er < 0.45):
+                        cand = 0
+                    else:
+                        macro_bias = 0.60 * fund_layer + 0.40 * spread_layer
+                        if cand * macro_bias < -0.35:
+                            size = 0.5
+                            cross_half_sizes += 1
+                        elif (cand == 1 and fund_layer >= 0.25 and spread_layer >= 0.20 and micro["vol_ratio"] >= 1.05) or (
+                            cand == -1 and fund_layer <= -0.25 and spread_layer <= -0.20 and micro["vol_ratio"] >= 1.05
+                        ):
+                            size = 1.15
+
+            if cand != 0:
+                lim = (bar["close"] - 0.20 * atr20) if cand == 1 else (bar["close"] + 0.20 * atr20)
+                pending = {"dir": cand, "limit_px": lim, "size": size, "atr": atr20}
+
+        # Mark-to-market equity
+        unreal = ((bar["close"] - pos["entry"]) * mult * pos["dir"] * pos["size"]) if pos is not None else 0.0
+        mtm_eq = equity + unreal
+        peak = max(peak, mtm_eq)
+        max_dd = max(max_dd, (peak - mtm_eq) / max(peak, 1e-6) * 100.0)
+        daily_rets.append((mtm_eq - prev_mtm_eq) / max(prev_mtm_eq, 1e-6))
+        prev_mtm_eq = mtm_eq
+
+    trades = len(r_multiples)
+    win_rate = (wins / trades * 100.0) if trades else 0.0
+    pf = (gross_win / gross_loss) if gross_loss > 0 else (2.0 if gross_win > 0 else 0.0)
+    avg_r = (sum(r_multiples) / trades) if trades else 0.0
+    mean_d = sum(daily_rets) / max(len(daily_rets), 1)
+    std_d = math.sqrt(sum((x - mean_d) ** 2 for x in daily_rets) / max(len(daily_rets), 1)) or 1e-9
+    sharpe = (mean_d / std_d) * math.sqrt(252.0) if trades >= 3 else 0.0
+    ann_ret = ((equity - equity_init) / max(equity_init, 1e-6) * 100.0) * (252.0 / max(len(daily_rets), 1))
+    calmar = (ann_ret / max(max_dd, 0.5)) if trades >= 3 else 0.0
+    return {
+        "trades": trades,
+        "win_rate": round(win_rate, 1),
+        "profit_factor": round(pf, 2),
+        "max_dd_pct": round(max_dd, 2),
+        "sharpe": round(sharpe, 2),
+        "calmar": round(calmar, 2),
+        "avg_r": round(avg_r, 2),
+        "expectancy_r": round(avg_r, 2),
+        "total_r": round(sum(r_multiples), 2),
+        "collision_blocks": collision_blocks,
+        "cross_half_sizes": cross_half_sizes,
+        "long_trades": long_trades,
+        "short_trades": short_trades,
+    }
+
+
+def compare_v9_ab(rows: list, cfg: dict, fund_rec: dict = None) -> dict:
+    """第 5 轮真实 500 日 Walk-Forward 样本外 A/B 验证（V0 vs V8 vs V9_ortho）与正式切换准入门控。"""
+    split = int(len(rows) * 0.70)
+    test_rows = rows[max(0, split - 25):]
+    er_min, atr_mult = cfg["er_min"], cfg["atr_mult"]
+    res = {}
+    for m in ("v0", "v8", "v9_ortho"):
+        res[m] = run_backtest_v9(test_rows, er_min, atr_mult, cfg, mode=m, fund_rec=fund_rec)
+    v0, v8, v9 = res["v0"], res["v8"], res["v9_ortho"]
+    promotion_passed = bool(
+        v9["trades"] >= 4
+        and v9["expectancy_r"] >= v0["expectancy_r"]
+        and v9["max_dd_pct"] <= max(v8["max_dd_pct"] * 1.10, 12.0)
+        and v9["profit_factor"] >= 1.15
+    )
+    res["promotion_gate_passed"] = promotion_passed
+    return res
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--offline-demo", action="store_true", help="使用合成行情验证回测与校准流程")
+    p.add_argument("--ab-compare", action="store_true", help="运行纯量价基线 vs 持仓+期限结构 vs 全三因子样本外A/B对比")
+    p.add_argument("--v9-ab-compare", action="store_true", help="运行第5轮 V0 vs V8 vs V9_ortho(正交10因子) 真实500日样本外交叉验证")
     args = p.parse_args()
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
     report = {"generated_at": now.strftime("%Y-%m-%d %H:%M:%S"), "mode": "offline_demo" if args.offline_demo else "live_history", "results": {}}
 
     latest_path = Path(__file__).resolve().parent.parent / "data" / "latest.json"
     latest_payload = json.loads(latest_path.read_text(encoding="utf-8")) if latest_path.exists() else None
+
+    if args.v9_ab_compare:
+        fund_path = Path(__file__).resolve().parent.parent / "data" / "fundamentals.json"
+        fund_all = json.loads(fund_path.read_text(encoding="utf-8")).get("commodities", {}) if fund_path.exists() else {}
+        v9_out = {"generated_at": now.strftime("%Y-%m-%d %H:%M:%S"), "mode": "offline_demo" if args.offline_demo else "live_history", "commodities": {}, "average": {}, "passed_count": 0}
+        agg = {m: {"trades": 0, "win_rate": [], "profit_factor": [], "expectancy_r": [], "sharpe": [], "calmar": [], "max_dd_pct": []} for m in ("v0", "v8", "v9_ortho")}
+        for idx, (cid, cfg) in enumerate(SYMBOL_MAP.items()):
+            active_contract, em_secid = resolve_backtest_contract(cid, cfg, latest_payload)
+            eff_cfg = dict(cfg, contract=active_contract, em=em_secid)
+            if args.offline_demo:
+                rows_v9 = generate_synthetic_rows(seed=200 + idx, n=420, base=3000.0 + idx * 500)
+            else:
+                try:
+                    rows_v9, _ = fetch_history(eff_cfg, limit=500, em_secid=em_secid)
+                except Exception:
+                    continue
+            if len(rows_v9) < MIN_WALKFORWARD_BARS:
+                continue
+            cmp_v9 = compare_v9_ab(rows_v9, eff_cfg, fund_rec=fund_all.get(cid))
+            v9_out["commodities"][cid] = {"name": eff_cfg["name"], "contract": eff_cfg["contract"], "bars": len(rows_v9), **cmp_v9}
+            if cmp_v9.get("promotion_gate_passed"):
+                v9_out["passed_count"] += 1
+            for m in ("v0", "v8", "v9_ortho"):
+                agg[m]["trades"] += cmp_v9[m]["trades"]
+                agg[m]["win_rate"].append(cmp_v9[m]["win_rate"])
+                agg[m]["profit_factor"].append(cmp_v9[m]["profit_factor"])
+                agg[m]["expectancy_r"].append(cmp_v9[m]["expectancy_r"])
+                agg[m]["sharpe"].append(cmp_v9[m]["sharpe"])
+                agg[m]["calmar"].append(cmp_v9[m].get("calmar", 0.0))
+                agg[m]["max_dd_pct"].append(cmp_v9[m]["max_dd_pct"])
+        for m in ("v0", "v8", "v9_ortho"):
+            n_c = max(len(agg[m]["win_rate"]), 1)
+            v9_out["average"][m] = {
+                "total_trades": agg[m]["trades"],
+                "avg_win_rate": round(sum(agg[m]["win_rate"]) / n_c, 2),
+                "avg_profit_factor": round(sum(agg[m]["profit_factor"]) / n_c, 2),
+                "avg_expectancy_r": round(sum(agg[m]["expectancy_r"]) / n_c, 3),
+                "avg_sharpe": round(sum(agg[m]["sharpe"]) / n_c, 2),
+                "avg_calmar": round(sum(agg[m]["calmar"]) / n_c, 2),
+                "avg_max_dd_pct": round(sum(agg[m]["max_dd_pct"]) / n_c, 2),
+            }
+        v9_out["ready_for_production_switch"] = bool(v9_out["passed_count"] >= 4 and len(v9_out["commodities"]) >= 5)
+        if not args.offline_demo and v9_out["commodities"]:
+            safe_write_json(Path(__file__).resolve().parent.parent / "data" / "v9_ab_report.json", v9_out)
+        print(json.dumps(v9_out, ensure_ascii=False, indent=2))
+        return
+
+    if args.ab_compare:
+        ab_out = {"generated_at": now.strftime("%Y-%m-%d %H:%M:%S"), "mode": "offline_demo" if args.offline_demo else "live_history", "commodities": {}, "average": {}}
+        agg = {m: {"trades": 0, "win_rate": [], "profit_factor": [], "expectancy_r": [], "sharpe": [], "calmar": [], "max_dd_pct": []} for m in ("baseline", "oi_ts", "full_3factor")}
+        for idx, (cid, cfg) in enumerate(SYMBOL_MAP.items()):
+            active_contract, em_secid = resolve_backtest_contract(cid, cfg, latest_payload)
+            eff_cfg = dict(cfg, contract=active_contract, em=em_secid)
+            if args.offline_demo:
+                rows_ab = generate_synthetic_rows(seed=100 + idx, n=420, base=3000.0 + idx * 500)
+            else:
+                try:
+                    rows_ab, _ = fetch_history(eff_cfg, limit=500, em_secid=em_secid)
+                except Exception:
+                    continue
+            if len(rows_ab) < MIN_WALKFORWARD_BARS:
+                continue
+            cmp_res = compare_oos_ab(rows_ab, eff_cfg)
+            ab_out["commodities"][cid] = {"name": eff_cfg["name"], "contract": eff_cfg["contract"], "bars": len(rows_ab), **cmp_res}
+            for m in ("baseline", "oi_ts", "full_3factor"):
+                agg[m]["trades"] += cmp_res[m]["trades"]
+                agg[m]["win_rate"].append(cmp_res[m]["win_rate"])
+                agg[m]["profit_factor"].append(cmp_res[m]["profit_factor"])
+                agg[m]["expectancy_r"].append(cmp_res[m]["expectancy_r"])
+                agg[m]["sharpe"].append(cmp_res[m]["sharpe"])
+                agg[m]["calmar"].append(cmp_res[m].get("calmar", 0.0))
+                agg[m]["max_dd_pct"].append(cmp_res[m]["max_dd_pct"])
+        for m in ("baseline", "oi_ts", "full_3factor"):
+            n_c = max(len(agg[m]["win_rate"]), 1)
+            ab_out["average"][m] = {
+                "total_trades": agg[m]["trades"],
+                "avg_win_rate": round(sum(agg[m]["win_rate"]) / n_c, 2),
+                "avg_profit_factor": round(sum(agg[m]["profit_factor"]) / n_c, 2),
+                "avg_expectancy_r": round(sum(agg[m]["expectancy_r"]) / n_c, 3),
+                "avg_sharpe": round(sum(agg[m]["sharpe"]) / n_c, 2),
+                "avg_calmar": round(sum(agg[m]["calmar"]) / n_c, 2),
+                "avg_max_dd_pct": round(sum(agg[m]["max_dd_pct"]) / n_c, 2),
+            }
+        print(json.dumps(ab_out, ensure_ascii=False, indent=2))
+        return
 
     for idx, (cid, cfg) in enumerate(SYMBOL_MAP.items()):
         try:

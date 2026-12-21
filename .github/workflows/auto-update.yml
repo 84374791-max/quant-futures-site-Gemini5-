@@ -13,6 +13,10 @@ on:
         description: '是否同步运行历史回测与参数校准'
         required: false
         default: 'true'
+      run_v9_ab:
+        description: '是否运行第5轮 V9 十因子真实500日交叉验证(--v9-ab-compare)'
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -39,6 +43,9 @@ jobs:
             if [ "${{ github.event.inputs.run_backtest }}" = "true" ]; then
               python3 scripts/backtest_calibrate.py
             fi
+            if [ "${{ github.event.inputs.run_v9_ab }}" = "true" ]; then
+              python3 scripts/backtest_calibrate.py --v9-ab-compare
+            fi
           else
             python3 scripts/auto_update.py --batch all
           fi
@@ -48,6 +55,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/latest.json data/backtest_report.json data/signal_history.json data/events.json data/run_status.json || true
+          git add data/latest.json data/backtest_report.json data/signal_history.json data/events.json data/run_status.json data/fundamentals.json data/v9_ab_report.json || true
           git diff --staged --quiet || git commit -m "chore: quant auto update $(date -u +'%Y-%m-%d %H:%M UTC')"
           git push

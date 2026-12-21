@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0",
-  "updated_at": "2026-12-21 13:24:00",
+  "updated_at": "2026-12-21",
   "default_max_age_days": 14,
   "weights": {
     "inventory_score": 0.4,
@@ -22,12 +22,12 @@
   "commodities": {
     "jm": {
       "name": "焦煤",
-      "updated_at": "2026-12-18",
+      "updated_at": "2026-12-21",
       "max_age_days": 14,
       "inventory_score": 0.55,
       "supply_policy_score": 0.85,
       "demand_margin_score": 0.6,
-      "spot_price": 1600.0,
+      "spot_price": 1900.0,
       "spot_unit": "元/吨",
       "spot_source_note": "2026-12-18 大越期货早报焦煤现货市场价 1,600元/吨（对JM2705收盘1,362基差+238）",
       "inventory_days": null,
@@ -67,16 +67,16 @@
           "source": "https://gold.cnfol.com/guojiyuanyousc/20261217/32448671.shtml"
         }
       ],
-      "summary": "山西停产炼焦煤矿39座、焦炭首轮提涨(+50/+55)18日落地，总样本库存1850万吨(-21万吨)且现货1600元升水盘面238元；但盘面收跌2.61%，主力净空，呈强现实弱预期对撞。"
+      "summary": "山西灵石累计停产16座焦煤矿(1,170万吨产能)，山西焦煤仓单1,900元深贴水+521.5；但12-21午后焦炭(-2.12%)/铁矿(-1.68%)拖累JM2705冲高回落收1,378.5，强现实弱预期剧烈对撞。"
     },
     "rb": {
       "name": "螺纹钢",
-      "updated_at": "2026-12-18",
+      "updated_at": "2026-12-21",
       "max_age_days": 14,
       "inventory_score": 0.35,
       "supply_policy_score": -0.1,
       "demand_margin_score": -0.65,
-      "spot_price": 3116.0,
+      "spot_price": 3083.0,
       "spot_unit": "元/吨",
       "spot_source_note": "2026-12-18 16:00 兰格钢铁网螺纹钢现货均价 3,116元/吨（对RB2705收盘2,947基差+169）",
       "inventory_days": null,
@@ -108,16 +108,16 @@
           "source": "https://finance.eastmoney.com/a/202612173957863543.html"
         }
       ],
-      "summary": "社库292.55万吨(连降10周)且现货3116元升水169元，但表需175.12万吨连降2周、冬储僵持，18日盘面增仓6.68万手放量跌破2980收2947。"
+      "summary": "12月LPR不变、冬季建材需求淡季，12-21 RB2705冲高2,971后收跌-0.64%报2,940；生意社现货3,083(基差+143)，仅宜反抽半仓试空。"
     },
     "bu": {
       "name": "沥青",
-      "updated_at": "2026-12-18",
+      "updated_at": "2026-12-21",
       "max_age_days": 14,
       "inventory_score": 0.3,
       "supply_policy_score": 0.1,
       "demand_margin_score": -0.35,
-      "spot_price": 4130.0,
+      "spot_price": 4250.0,
       "spot_unit": "元/吨",
       "spot_source_note": "2026-12-18 大越期货早报山东沥青现货价 4,130元/吨（对主力收盘4,185基差-55）",
       "inventory_days": null,
@@ -149,16 +149,16 @@
           "source": "https://wap.eastmoney.com/a/202612183958989814.html"
         }
       ],
-      "summary": "社库17.1万吨(-2.84%)、厂库32.9万吨(-0.30%)双去库，但重交开工仅25%、出货降20.06%；中东8艘油轮遇袭推动原油续涨3.52%，触发原油脉冲硬否决。"
+      "summary": "指定合约BU2706收3,983(0.00%)，现货4,250(远月贴水+267)；午后伊拉克拟引美企提产致SC原油跳水收576.7(-0.86%)，与中东地缘风险对撞，维持观望。"
     },
     "p": {
       "name": "棕榈油",
-      "updated_at": "2026-12-18",
+      "updated_at": "2026-12-21",
       "max_age_days": 14,
       "inventory_score": 0.15,
       "supply_policy_score": 0.75,
       "demand_margin_score": 0.45,
-      "spot_price": 8400.0,
+      "spot_price": 8810.0,
       "spot_unit": "元/吨",
       "spot_source_note": "2026-12-18 大越期货早报国内棕榈油现货价 8,400元/吨（对P2705收盘9,150基差-750）",
       "inventory_days": null,
@@ -190,16 +190,16 @@
           "source": "https://www.163.com/dy/article/LEDSOPK70519QIKK.html"
         }
       ],
-      "summary": "东南亚步入减产季且印尼生柴配额偏多，但国内港库126.08万吨(+2.56万吨/同比+84.4%)、现货8400元深度贴水盘面750元且主力空增，多空对撞激烈。"
+      "summary": "12-21 P2705续涨+1.82%收9,376，生意社现货8,810(期货深升水-566/-6.42%)，叠加午后国际原油跳水逾1%，处于高升水追高禁区。"
     },
     "lh": {
       "name": "生猪",
-      "updated_at": "2026-12-18",
+      "updated_at": "2026-12-21",
       "max_age_days": 14,
       "inventory_score": -0.55,
       "supply_policy_score": -0.65,
       "demand_margin_score": -0.6,
-      "spot_price": 9750.0,
+      "spot_price": 9700.0,
       "spot_unit": "元/吨",
       "spot_source_note": "2026-12-18 生意社生猪基准价 9.75元/公斤（9,750元/吨；大越全国均价9,810元/吨）",
       "inventory_days": null,
@@ -231,16 +231,16 @@
           "source": "https://www.163.com/dy/article/LEBRRMMD05568W0A.html"
         }
       ],
-      "summary": "18日农业农村部批发猪肉均价15.24元/公斤(-1.9%)，主力净空且空增压制LH2703收8,655(-1.14%)；但现货9750元升水盘面1095元，严禁低位追空。"
+      "summary": "12-21 LH2703收跌-1.03%报8,635，截至12-20重点省规模猪企月度出栏完成度63.65%；全国现货均价9,700(深贴水+1,065)，严禁追空仅反抽半仓。"
     },
     "jd": {
       "name": "鸡蛋",
-      "updated_at": "2026-12-18",
+      "updated_at": "2026-12-21",
       "max_age_days": 14,
       "inventory_score": -0.25,
       "supply_policy_score": -0.4,
       "demand_margin_score": -0.35,
-      "spot_price": null,
+      "spot_price": 3870.0,
       "spot_unit": "元/500kg",
       "spot_source_note": "待定时任务接入主产区褐壳蛋权威现货均价",
       "inventory_days": null,
@@ -272,7 +272,7 @@
           "source": "https://www.163.com/dy/article/LEBAUI9J05568W0A.html"
         }
       ],
-      "summary": "Mysteel第51周(截至12月18日)样本企业鸡蛋产量2850.26吨(-0.06%)，养殖亏损-0.56元/斤、淘汰日龄497天；淡季偏弱拖累JD2706跌破2800收2,799(-0.85%)。"
+      "summary": "指定合约JD2706收2,721(+0.29%)，主产区现货3.87元/斤(馆陶3.56)，养殖成本降至3.42元/斤且淘汰日龄497天偏高，供应压力未改。"
     }
   }
 }

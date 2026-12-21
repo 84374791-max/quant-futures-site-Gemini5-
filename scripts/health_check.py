@@ -17,6 +17,7 @@ REQUIRED_FILES = [
     "data/signal_history.json",
     "data/events.json",
     "data/run_status.json",
+    "data/fundamentals.json",
     "scripts/auto_update.py",
     "scripts/backtest_calibrate.py",
     "scripts/run_tests.py",
@@ -47,7 +48,7 @@ def run_health_check(root: Path = ROOT) -> list:
         return errors
 
     parsed = {}
-    for rel in ("data/latest.json", "data/signal_history.json", "data/events.json", "data/run_status.json"):
+    for rel in ("data/latest.json", "data/signal_history.json", "data/events.json", "data/run_status.json", "data/fundamentals.json"):
         try:
             parsed[rel] = json.loads((root / rel).read_text(encoding="utf-8"), parse_constant=_reject_nan)
         except Exception as e:
@@ -192,6 +193,19 @@ def run_health_check(root: Path = ROOT) -> list:
                 errors.append(f"Non-live backtest_report.json leaked into production: mode={bt_obj.get('mode')}")
         except Exception as e:
             errors.append(f"Invalid JSON in data/backtest_report.json: {e}")
+
+    # 8. Fundamental factor ledger completeness check
+    fund = parsed.get("data/fundamentals.json") or {}
+    fund_ids = set((fund.get("commodities") or {}).keys())
+    if EXPECTED_IDS - fund_ids:
+        errors.append(f"Missing commodities in data/fundamentals.json: {sorted(EXPECTED_IDS - fund_ids)}")
+    for fid, frec in (fund.get("commodities") or {}).items():
+        ms = frec.get("monthly_seasonality")
+        if ms is not None and (not isinstance(ms, list) or len(ms) != 12):
+            errors.append(f"Invalid monthly_seasonality length in data/fundamentals.json[{fid}]")
+        for ev in (frec.get("events") or []):
+            if ev.get("direction") not in (-1, 1) or int(ev.get("ttl_days", 0)) <= 0:
+                errors.append(f"Invalid V9 event entry in data/fundamentals.json[{fid}]: {ev.get('title')}")
 
     return errors
 

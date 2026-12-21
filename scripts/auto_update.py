@@ -23,7 +23,7 @@ EVENING_IDS = ["jm", "rb", "bu", "p"]
 SYMBOL_MAP = {
     "jm": {"prefix": "JM", "em_mkt": "114", "contract": "JM2705", "roll_months": [1, 5, 9],          "decimals": 1, "mult": 60, "tick": 0.5, "margin_rate": 0.16, "er_min": 0.35, "atr_mult": 2.0, "unit": "元/吨"},
     "rb": {"prefix": "RB", "em_mkt": "113", "contract": "RB2705", "roll_months": [1, 5, 10],         "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.12, "er_min": 0.35, "atr_mult": 2.0, "unit": "元/吨"},
-    "bu": {"prefix": "BU", "em_mkt": "113", "contract": "BU2703", "roll_months": [1, 3, 6, 9, 12],   "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.18, "er_min": 0.35, "atr_mult": 2.0, "unit": "元/吨"},
+    "bu": {"prefix": "BU", "em_mkt": "113", "contract": "BU2706", "roll_months": [1, 3, 4, 6, 9, 12],   "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.18, "er_min": 0.35, "atr_mult": 2.0, "unit": "元/吨"},
     "p":  {"prefix": "P",  "em_mkt": "114", "contract": "P2705",  "roll_months": [1, 5, 9],          "decimals": 0, "mult": 10, "tick": 2.0, "margin_rate": 0.12, "er_min": 0.35, "atr_mult": 2.2, "unit": "元/吨"},
     "lh": {"prefix": "LH", "em_mkt": "114", "contract": "LH2703", "roll_months": [1, 3, 5, 7, 9, 11],"decimals": 0, "mult": 16, "tick": 5.0, "margin_rate": 0.14, "er_min": 0.32, "atr_mult": 1.8, "unit": "元/吨"},
     "jd": {"prefix": "JD", "em_mkt": "114", "contract": "JD2706", "roll_months": [1, 5, 6, 9],       "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.12, "er_min": 0.32, "atr_mult": 1.8, "unit": "元/500kg"},
@@ -213,7 +213,14 @@ def parse_sina_kline_array(arr: list) -> list:
     rows = []
     for r in (arr or []):
         try:
-            rows.append({"date": str(r["d"]), "open": float(r["o"]), "high": float(r["h"]), "low": float(r["l"]), "close": float(r["c"])})
+            rec = {"date": str(r["d"]), "open": float(r["o"]), "high": float(r["h"]), "low": float(r["l"]), "close": float(r["c"])}
+            vol = _safe_float(r.get("v"), 0.0)
+            oi = _safe_float(r.get("p"), 0.0)
+            if vol > 0:
+                rec["volume"] = vol
+            if oi > 0:
+                rec["oi"] = oi
+            rows.append(rec)
         except Exception:
             continue
     return sanitize_rows(rows)
@@ -325,7 +332,14 @@ def parse_sina_realtime_quote(txt: str) -> dict:
         trade_date = ""
     raw_t = str(parts[1]).strip() if len(parts) > 1 else ""
     qtime = f"{raw_t[:2]}:{raw_t[2:4]}:{raw_t[4:6]}" if re.match(r"^\d{6}$", raw_t) else raw_t
-    return {"date": trade_date, "open": o, "high": max(h, o, c), "low": min(l, o, c), "close": c, "quote_time": qtime, "source": "新浪实时"}
+    oi = max(0.0, _safe_float(parts[13], 0.0)) if len(parts) > 13 else 0.0
+    vol = max(0.0, _safe_float(parts[14], 0.0)) if len(parts) > 14 else 0.0
+    out = {"date": trade_date, "open": o, "high": max(h, o, c), "low": min(l, o, c), "close": c, "quote_time": qtime, "source": "新浪实时"}
+    if oi > 0:
+        out["oi"] = oi
+    if vol > 0:
+        out["volume"] = vol
+    return out
 
 
 def parse_em_realtime_quote(data: dict) -> dict:
@@ -345,7 +359,14 @@ def parse_em_realtime_quote(data: dict) -> dict:
         h = max(o, c)
     if l <= 0:
         l = min(o, c)
-    return {"date": "", "open": o, "high": max(h, o, c), "low": min(l, o, c), "close": c, "quote_time": "", "source": "东财实时"}
+    oi = max(0.0, _safe_float(d.get("f133"), 0.0))
+    vol = max(0.0, _safe_float(d.get("f47"), 0.0))
+    out = {"date": "", "open": o, "high": max(h, o, c), "low": min(l, o, c), "close": c, "quote_time": "", "source": "东财实时"}
+    if oi > 0:
+        out["oi"] = oi
+    if vol > 0:
+        out["volume"] = vol
+    return out
 
 
 def parse_tencent_realtime_quote(txt: str) -> dict:
@@ -418,7 +439,7 @@ def fetch_realtime_quote(cfg: dict, contract: str) -> dict:
     quotes = []
     for fn in (
         lambda: parse_sina_realtime_quote(http_get_retry(f"https://hq.sinajs.cn/list=nf_{contract.upper()}", retries=1, timeout=8, encoding="gb18030")),
-        lambda: parse_em_realtime_quote(json.loads(http_get_retry(f"https://push2.eastmoney.com/api/qt/stock/get?secid={cfg['em_mkt']}.{contract.lower()}&fltt=2&invt=2&fields=f43,f44,f45,f46,f47,f60", retries=1, timeout=8))),
+        lambda: parse_em_realtime_quote(json.loads(http_get_retry(f"https://push2.eastmoney.com/api/qt/stock/get?secid={cfg['em_mkt']}.{contract.lower()}&fltt=2&invt=2&fields=f43,f44,f45,f46,f47,f60,f133", retries=1, timeout=8))),
         lambda: parse_tencent_realtime_quote(http_get_retry(f"https://qt.gtimg.cn/q=nf_{contract.upper()}", retries=1, timeout=8, encoding="gb18030")),
     ):
         try:
@@ -489,11 +510,21 @@ def merge_realtime_bar(rows: list, rt_quote: dict, now_dt: datetime.datetime, ha
         if abs(rc - last["close"]) <= 1e-6:
             return merged, {"merged": False, "reason": "night_unchanged", "session_label": session_lbl, "bar_date": last["date"], "quote_time": rt_quote.get("quote_time", "")}
         next_td = next_trading_day(now_dt.date()).strftime("%Y-%m-%d")
-        merged.append({"date": next_td, "open": ro, "high": rh, "low": rl, "close": rc})
+        nb = {"date": next_td, "open": ro, "high": rh, "low": rl, "close": rc}
+        if _safe_float(rt_quote.get("oi"), 0.0) > 0:
+            nb["oi"] = float(rt_quote["oi"])
+        if _safe_float(rt_quote.get("volume"), 0.0) > 0:
+            nb["volume"] = float(rt_quote["volume"])
+        merged.append(nb)
         return merged, {"merged": True, "action": "night_appended", "rt_verified": rt_verified, "session_label": session_lbl, "bar_date": next_td, "quote_time": rt_quote.get("quote_time", ""), "rt_source": rt_quote.get("source", "")}
 
     if eff_date > last["date"]:
-        merged.append({"date": eff_date, "open": ro, "high": rh, "low": rl, "close": rc})
+        nb = {"date": eff_date, "open": ro, "high": rh, "low": rl, "close": rc}
+        if _safe_float(rt_quote.get("oi"), 0.0) > 0:
+            nb["oi"] = float(rt_quote["oi"])
+        if _safe_float(rt_quote.get("volume"), 0.0) > 0:
+            nb["volume"] = float(rt_quote["volume"])
+        merged.append(nb)
         return merged, {"merged": True, "action": "appended", "rt_verified": rt_verified, "session_label": session_lbl, "bar_date": eff_date, "quote_time": rt_quote.get("quote_time", ""), "rt_source": rt_quote.get("source", "")}
     if eff_date == last["date"]:
         if abs(rc - last["close"]) <= 1e-6 and rh <= last["high"] and rl >= last["low"]:
@@ -529,7 +560,14 @@ def sanitize_rows(rows: list) -> list:
             d = str(r["date"])[:10]
             o, h, l, c = float(r["open"]), float(r["high"]), float(r["low"]), float(r["close"])
             if d and o > 0 and h > 0 and l > 0 and c > 0 and h >= max(o, c) and l <= min(o, c):
-                by_date[d] = {"date": d, "open": o, "high": h, "low": l, "close": c}
+                rec = {"date": d, "open": o, "high": h, "low": l, "close": c}
+                oi = _safe_float(r.get("oi"), 0.0)
+                vol = _safe_float(r.get("volume"), 0.0)
+                if oi > 0:
+                    rec["oi"] = oi
+                if vol > 0:
+                    rec["volume"] = vol
+                by_date[d] = rec
         except Exception:
             continue
     ordered = [by_date[k] for k in sorted(by_date.keys())]
@@ -859,7 +897,220 @@ def _clamp_score(val: float) -> int:
     return int(max(5, min(95, round(val))))
 
 
-def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_ctx: dict = None, active_contract: str = None, rolled_from: str = None):
+
+def evaluate_oi_confirmation(rows: list) -> dict:
+    """持仓量(OI)共振评估：对比近5日均持仓与20日均持仓及5日变动率。
+    - 增仓突破（oi_ratio >= 1.03 或 5日增仓 >= +3%）：真突破确认；
+    - 显著减仓（oi_ratio < 0.92 且 5日减仓 <= -4%）：虚破/空头回补风险，触发观望熔断；
+    - 无有效持仓数据时自动中性降级，不阻断行情展示。
+    """
+    ois = [_safe_float(r.get("oi"), 0.0) for r in (rows or [])[-20:]]
+    valid_ois = [x for x in ois if x > 0]
+    if len(valid_ois) < 10 or len(ois) < 6 or ois[-1] <= 0 or ois[-6] <= 0:
+        return {
+            "available": False,
+            "score": 50,
+            "oi_ratio": None,
+            "oi_chg5_pct": None,
+            "shrinking_veto": False,
+            "expanding_confirm": False,
+            "regime": "数据缺省(中性)",
+            "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。",
+        }
+    oi_ma5 = sum(valid_ois[-5:]) / len(valid_ois[-5:])
+    oi_ma20 = sum(valid_ois) / len(valid_ois)
+    oi_ratio = oi_ma5 / max(oi_ma20, 1e-6)
+    oi_chg5_pct = (ois[-1] / ois[-6] - 1.0) * 100.0
+    shrinking_veto = (oi_ratio < 0.92) and (oi_chg5_pct <= -4.0)
+    expanding_confirm = (oi_ratio >= 1.03) or (oi_chg5_pct >= 3.0)
+    score = int(round(max(10, min(95, 50 + (oi_ratio - 1.0) * 180.0))))
+    if shrinking_veto:
+        regime = "显著减仓(虚破风险)"
+        note = f"5日/20日持仓比 {oi_ratio:.2f}（5日变动 {oi_chg5_pct:+.1f}%），资金撤离主导价格波动，触发减仓虚破过滤。"
+    elif expanding_confirm:
+        regime = "增仓共振(真趋势)"
+        note = f"5日/20日持仓比 {oi_ratio:.2f}（5日变动 {oi_chg5_pct:+.1f}%），增量资金进场与趋势共振，确认度高。"
+    else:
+        regime = "持仓平稳(中性)"
+        note = f"5日/20日持仓比 {oi_ratio:.2f}（5日变动 {oi_chg5_pct:+.1f}%），仓位变化温和，未见资金背离。"
+    return {
+        "available": True,
+        "score": score,
+        "oi_ratio": round(oi_ratio, 3),
+        "oi_chg5_pct": round(oi_chg5_pct, 2),
+        "shrinking_veto": shrinking_veto,
+        "expanding_confirm": expanding_confirm,
+        "regime": regime,
+        "note": note,
+    }
+
+
+def contract_month_gap(near_code: str, far_code: str) -> int:
+    """计算近远月合约间隔月数（如 JM2705 vs JM2709 -> 4）。"""
+    m1 = re.search(r"(\d{2})(\d{2})$", str(near_code or "").strip())
+    m2 = re.search(r"(\d{2})(\d{2})$", str(far_code or "").strip())
+    if not m1 or not m2:
+        return 4
+    y1, mo1 = int(m1.group(1)), int(m1.group(2))
+    y2, mo2 = int(m2.group(1)), int(m2.group(2))
+    gap = (y2 - y1) * 12 + (mo2 - mo1)
+    return gap if gap > 0 else 4
+
+
+def compute_term_structure(near_price: float, far_price: float, month_gap: int, near_code: str = "", far_code: str = "") -> dict:
+    """期限结构（近远月价差与年化展期收益率）量化评估：
+    roll_yield_pct = (near - far) / far * (12 / month_gap) * 100
+    - >= +8.0%：深度 Back（近强远弱/现货紧缺），禁止逆贴水追空；
+    - <= -8.0%：深度 Contango（近弱远强/现货过剩），禁止逆展期追多。
+    """
+    if near_price is None or far_price is None or near_price <= 0 or far_price <= 0 or month_gap <= 0:
+        return {
+            "available": False,
+            "score": 50,
+            "near_code": near_code,
+            "far_code": far_code,
+            "spread": None,
+            "roll_yield_pct": None,
+            "veto_dir": None,
+            "regime": "数据缺省(中性)",
+            "note": "未获取到有效远月次主力报价，期限结构因子自动中性降级。",
+        }
+    spread = near_price - far_price
+    roll_yield_pct = (spread / far_price) * (12.0 / float(month_gap)) * 100.0
+    score = int(round(max(10, min(95, 50 + roll_yield_pct * 3.0))))
+    veto_dir = None
+    if roll_yield_pct >= 8.0:
+        regime = "深度Back(强贴水)"
+        veto_dir = "bear"
+        note = f"{near_code or '近月'}({near_price:.1f}) - {far_code or '远月'}({far_price:.1f}) = {spread:+.1f}，年化展期 {roll_yield_pct:+.1f}%，现货紧缺禁止逆势追空。"
+    elif roll_yield_pct <= -8.0:
+        regime = "深度Contango(强升水)"
+        veto_dir = "bull"
+        note = f"{near_code or '近月'}({near_price:.1f}) - {far_code or '远月'}({far_price:.1f}) = {spread:+.1f}，年化展期 {roll_yield_pct:+.1f}%，远月高升水展期损耗大，禁止逆势追多。"
+    elif roll_yield_pct >= 2.0:
+        regime = "温和Back(偏多)"
+        note = f"{near_code or '近月'}较{far_code or '远月'}升水 {spread:+.1f}（年化展期 {roll_yield_pct:+.1f}%），正展期收益支撑多头结构。"
+    elif roll_yield_pct <= -2.0:
+        regime = "温和Contango(偏空)"
+        note = f"{near_code or '近月'}较{far_code or '远月'}贴水 {spread:+.1f}（年化展期 {roll_yield_pct:+.1f}%），负展期结构偏向空头保护。"
+    else:
+        regime = "平水结构(中性)"
+        note = f"{near_code or '近月'}与{far_code or '远月'}价差 {spread:+.1f}（年化展期 {roll_yield_pct:+.1f}%），期限结构平水。"
+    return {
+        "available": True,
+        "score": score,
+        "near_code": near_code,
+        "far_code": far_code,
+        "month_gap": month_gap,
+        "spread": round(spread, 2),
+        "roll_yield_pct": round(roll_yield_pct, 2),
+        "veto_dir": veto_dir,
+        "regime": regime,
+        "note": note,
+    }
+
+
+def fetch_term_structure(cfg: dict, active_contract: str, near_price: float, ref_date: datetime.date) -> dict:
+    """抓取下一活跃远月合约报价并计算实时期限结构（单边异常自动降级中性，不阻断主流程）。"""
+    try:
+        cands = generate_candidate_contracts(cfg, ref_date, count=4)
+        act_ym = _contract_yymm(active_contract)
+        far_cands = [c for c in cands if _contract_yymm(c) > act_ym]
+        if not far_cands:
+            return compute_term_structure(near_price, 0.0, 4, active_contract, "")
+        far_code = far_cands[0]
+        gap = contract_month_gap(active_contract, far_code)
+        far_px = 0.0
+        q = fetch_realtime_quote(cfg, far_code)
+        if q and not q.get("rt_conflict") and q.get("close", 0) > 0:
+            far_px = float(q["close"])
+        if far_px <= 0:
+            for fn in (lambda: _fetch_sina(far_code), lambda: _fetch_em(cfg["em_mkt"], far_code)):
+                try:
+                    rs = fn()
+                    if rs and rs[-1].get("close", 0) > 0:
+                        far_px = float(rs[-1]["close"])
+                        break
+                except Exception:
+                    continue
+        return compute_term_structure(near_price, far_px, gap, active_contract, far_code)
+    except Exception:
+        return compute_term_structure(near_price, 0.0, 4, active_contract, "")
+
+
+def load_fundamental_factor(fund_path: Path, cid: str, ref_date: datetime.date) -> dict:
+    """加载并量化指定品种的基本面台账（库存0.40 + 供给/政策0.35 + 需求/利润0.25），
+    超过 max_age_days 自动衰减归零（stale=True），防止过期基本面污染实盘信号。
+    """
+    default_neutral = {
+        "available": False,
+        "stale": False,
+        "raw_score": 0.0,
+        "effective_score": 0.0,
+        "score": 50,
+        "regime": "未配置(中性)",
+        "updated_at": "",
+        "summary": "未加载到有效基本面台账，基本面因子自动中性处理。",
+    }
+    try:
+        if not fund_path or not Path(fund_path).exists():
+            return default_neutral
+        data = json.loads(Path(fund_path).read_text(encoding="utf-8"))
+        rec = (data.get("commodities") or {}).get(cid)
+        if not isinstance(rec, dict):
+            return default_neutral
+        w = data.get("weights") or {}
+        w_inv = _safe_float(w.get("inventory_score"), 0.40)
+        w_sup = _safe_float(w.get("supply_policy_score"), 0.35)
+        w_dem = _safe_float(w.get("demand_margin_score"), 0.25)
+        w_sum = max(w_inv + w_sup + w_dem, 1e-6)
+        inv = max(-1.0, min(1.0, _safe_float(rec.get("inventory_score"), 0.0)))
+        sup = max(-1.0, min(1.0, _safe_float(rec.get("supply_policy_score"), 0.0)))
+        dem = max(-1.0, min(1.0, _safe_float(rec.get("demand_margin_score"), 0.0)))
+        raw_score = (inv * w_inv + sup * w_sup + dem * w_dem) / w_sum
+        upd_str = str(rec.get("updated_at") or data.get("updated_at") or "")[:10]
+        max_age = int(_safe_float(rec.get("max_age_days"), _safe_float(data.get("default_max_age_days"), 14)))
+        stale = False
+        age_days = 0
+        if upd_str:
+            try:
+                age_days = (ref_date - datetime.date.fromisoformat(upd_str)).days
+                stale = age_days > max_age
+            except Exception:
+                stale = True
+        eff_score = 0.0 if stale else raw_score
+        score_100 = int(round(max(5, min(95, 50 + eff_score * 45.0))))
+        if stale:
+            regime = f"台账过期({age_days}天，已归零)"
+        elif eff_score >= 0.45:
+            regime = "基本面偏多"
+        elif eff_score <= -0.45:
+            regime = "基本面偏空"
+        elif eff_score >= 0.15:
+            regime = "中性偏多"
+        elif eff_score <= -0.15:
+            regime = "中性偏空"
+        else:
+            regime = "基本面中性"
+        summary = str(rec.get("summary") or "").strip()
+        if stale:
+            summary = f"基本面台账更新于 {upd_str}（已超 {max_age} 天有效期），自动衰减归零不参与拦截。"
+        return {
+            "available": not stale,
+            "stale": stale,
+            "raw_score": round(raw_score, 3),
+            "effective_score": round(eff_score, 3),
+            "score": score_100,
+            "regime": regime,
+            "updated_at": upd_str,
+            "age_days": age_days,
+            "sub_scores": {"inventory": inv, "supply_policy": sup, "demand_margin": dem},
+            "summary": summary,
+        }
+    except Exception:
+        return default_neutral
+
+def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_ctx: dict = None, active_contract: str = None, rolled_from: str = None, term_ctx: dict = None, fund_ctx: dict = None):
     contract = active_contract or cfg["contract"]
     dec = cfg["decimals"]
     mult = cfg["mult"]
@@ -993,6 +1244,39 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
                 f"等原油企稳且{cname}破 {fmt(h20)}"
             )
 
+    oi_res = evaluate_oi_confirmation(rows)
+    ts_res = term_ctx if isinstance(term_ctx, dict) else compute_term_structure(c, 0.0, 4, contract, "")
+    fund_res = fund_ctx if isinstance(fund_ctx, dict) else {
+        "available": False, "stale": False, "raw_score": 0.0, "effective_score": 0.0,
+        "score": 50, "regime": "未配置(中性)", "updated_at": "", "summary": "未传入基本面台账，默认中性。"
+    }
+    if not veto_reason and er >= er_min:
+        cand_dir = "bull" if c > ma20 else ("bear" if c < ma20 else None)
+        if cand_dir in ("bull", "bear"):
+            if oi_res.get("available") and oi_res.get("shrinking_veto"):
+                veto_reason = (
+                    "⏸ 观望",
+                    "持仓量显著缩减（虚破/回补风险），暂不追单",
+                    f"持仓量因子拦截：{oi_res['note']}",
+                    f"等持仓恢复增仓共振且站稳 {'MA20上方' if cand_dir == 'bull' else 'MA20下方'}"
+                )
+            elif ts_res.get("available") and ts_res.get("veto_dir") == cand_dir:
+                veto_reason = (
+                    "⏸ 观望",
+                    f"期限结构逆势拦截（{ts_res['regime']}），暂不入场",
+                    f"期限结构因子拦截：{ts_res['note']}",
+                    "等近远月价差收敛或顺期限结构方向出信号"
+                )
+            elif fund_res.get("available") and not fund_res.get("stale"):
+                f_eff = float(fund_res.get("effective_score", 0.0))
+                if (cand_dir == "bull" and f_eff <= -0.45 and er < er_min + 0.10) or (cand_dir == "bear" and f_eff >= 0.45 and er < er_min + 0.10):
+                    veto_reason = (
+                        "⏸ 观望",
+                        f"基本面显著背离（{fund_res['regime']}）且趋势偏弱，暂不逆势",
+                        f"基本面量化因子拦截（综合分 {f_eff:+.2f}，ER={er:.2f} 未达强趋势豁免）：{fund_res.get('summary', '')}",
+                        f"等基本面转向或 ER ≥ {er_min + 0.10:.2f} 强趋势确认"
+                    )
+
     rr_val = None
     if not veto_reason and er >= er_min and c > ma20:
         entry_low = round_to_tick(max(ma20, ma10 - 0.25 * atr20), tick, dec)
@@ -1089,9 +1373,17 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
         {"label": f"动量效率 (20日 ER · 门槛{er_min})", "score": _clamp_score(er_score), "note": f"当前 ER={er:.2f}，{'达到有效趋势门槛' if er >= er_min else '低于门槛，属震荡噪声'}"},
         {"label": "均线结构 (MA10 / MA20 / MA60)", "score": _clamp_score(trend_bias), "note": f"MA10={fmt(ma10)} · MA20={fmt(ma20)} · MA60={fmt(ma60)}"},
         {"label": "波动率状态 (ATR20 / ATR60)", "score": vol_score, "note": f"ATR20={atr20:.1f}（相对 60 日均波 {vol_ratio:.2f}×）"},
-        {"label": "统计赔率 (R:R ≥ 1.8 门控)", "score": rr_score, "note": (f"实时盈亏比 {rr_val:.2f}:1，{'达标放行' if (rr_val >= 1.8 and not veto_reason) else '低于 1.8:1 门槛'}" if rr_val is not None else "未触发有效趋势或已由前置风控否决")}
+        {"label": "统计赔率 (R:R ≥ 1.8 门控)", "score": rr_score, "note": (f"实时盈亏比 {rr_val:.2f}:1，{'达标放行' if (rr_val >= 1.8 and not veto_reason) else '低于 1.8:1 门槛'}" if rr_val is not None else "未触发有效趋势或已由前置风控否决")},
+        {"label": f"持仓量共振 ({oi_res['regime']})", "score": oi_res["score"], "note": oi_res["note"]},
+        {"label": f"期限结构 ({ts_res['regime']})", "score": ts_res["score"], "note": ts_res["note"]},
+        {"label": f"基本面量化 ({fund_res['regime']})", "score": fund_res["score"], "note": fund_res.get("summary") or "基本面因子中性。"},
     ]
-    item["modelDiff"] = f"v11.6 自动换月+双源校验：{verify_info['detail']}。按 {contract} 单合约日线重算结构位、{atr_mult}×ATR 吊灯止损与 R:R≥1.8 门控。"
+    item["factorSignals"] = {
+        "oi": oi_res,
+        "term_structure": ts_res,
+        "fundamentals": fund_res,
+    }
+    item["modelDiff"] = f"v11.6 多因子量化+自动换月：{verify_info['detail']}。融合 {contract} 量价结构、持仓量共振、期限结构与基本面量化门控（{atr_mult}×ATR 吊灯止损 / R:R≥1.8）。"
     item["facts"] = [
         f"{last['date']} {contract} 最新收盘 {fmt(c)} {cfg['unit']}（日涨跌 {ret:+.2f}%，开 {fmt(o)} / 高 {fmt(last['high'])} / 低 {fmt(last['low'])}）。",
         f"20 日通道 [{fmt(l20)}, {fmt(h20)}]，当前位于 {pos_in_ch*100:.0f}% 分位，MA20={fmt(ma20)}，ATR20={atr20:.1f}。",
@@ -1559,7 +1851,9 @@ def main():
                         verify_info["label"] = "实时单源"
                         verify_info["src"] = f"{rt_info.get('rt_source', '实时')}(单源)"
                     verify_info["detail"] = f"{verify_info.get('detail', '')} · 已合并{rt_info.get('rt_source', '实时')}({rt_info.get('session_label', '')})"
-                quant_evaluate(item, rows, verify_info, cfg, crude_ctx=crude_ctx, active_contract=active_code, rolled_from=(prev_contract if rolled else None))
+                term_ctx = fetch_term_structure(cfg, active_code, rows[-1]["close"], now_dt.date())
+                fund_ctx = load_fundamental_factor(ROOT / "data" / "fundamentals.json", cid, now_dt.date())
+                quant_evaluate(item, rows, verify_info, cfg, crude_ctx=crude_ctx, active_contract=active_code, rolled_from=(prev_contract if rolled else None), term_ctx=term_ctx, fund_ctx=fund_ctx)
                 sess_item = rt_info.get("session_label") or infer_session_label(now, has_night_session=has_night)
                 item["dataSession"] = sess_item
                 item["barDate"] = rows[-1]["date"]

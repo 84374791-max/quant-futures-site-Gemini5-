@@ -233,7 +233,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(ids, ["jm", "rb", "bu", "p", "lh", "jd"])
         for c in latest["commodities"]:
             self.assertIn(c["mainSignal"], ("bull", "bear", "watch"))
-            self.assertTrue(len(c.get("quantScores", [])) == 4)
+            self.assertTrue(len(c.get("quantScores", [])) >= 4)
         hist = json.loads((ROOT / "data" / "signal_history.json").read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(hist.get("records", [])), 6)
 
@@ -2822,7 +2822,187 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(au.load_calibrated_overrides(bt1, "rb", base, ref_date=datetime.date(2026, 12, 10))["er_min"], 0.35)
         self.assertEqual(au.load_calibrated_overrides(bt2, "rb", base, ref_date=datetime.date(2026, 12, 10))["er_min"], 0.35)
 
+
+
+class TestMultiFactorUpgrade(unittest.TestCase):
+    """验证持仓量共振、期限结构、基本面量化入模及 Walk-Forward 样本外 A/B 对比。"""
+
+    def _make_trend_rows(self, direction="bull", oi_mode="expand"):
+        rows = []
+        px = 1000.0
+        oi = 100000.0
+        d0 = datetime.date(2026, 11, 1)
+        for i in range(30):
+            step = 8.0 if direction == "bull" else -8.0
+            o = px
+            c = px + step
+            h = max(o, c) + 2.0
+            l = min(o, c) - 2.0
+            if oi_mode == "expand":
+                oi = 100000.0 + i * 2500.0
+            elif oi_mode == "shrink":
+                oi = 160000.0 if i < 20 else max(60000.0, 160000.0 - (i - 19) * 8000.0)
+            else:
+                oi = 0.0
+            rec = {"date": (d0 + datetime.timedelta(days=i)).isoformat(), "open": o, "high": h, "low": l, "close": c}
+            if oi > 0:
+                rec["oi"] = oi
+            rows.append(rec)
+            px = c
+        return rows
+
+    def test_oi_confirmation_expand_shrink_and_missing(self):
+        exp = au.evaluate_oi_confirmation(self._make_trend_rows("bull", "expand"))
+        self.assertTrue(exp["available"])
+        self.assertTrue(exp["expanding_confirm"])
+        self.assertFalse(exp["shrinking_veto"])
+        self.assertGreater(exp["score"], 50)
+
+        shr = au.evaluate_oi_confirmation(self._make_trend_rows("bull", "shrink"))
+        self.assertTrue(shr["available"])
+        self.assertTrue(shr["shrinking_veto"])
+
+        miss = au.evaluate_oi_confirmation(self._make_trend_rows("bull", "none"))
+        self.assertFalse(miss["available"])
+        self.assertFalse(miss["shrinking_veto"])
+        self.assertEqual(miss["score"], 50)
+
+    def test_term_structure_back_contango_and_gap(self):
+        self.assertEqual(au.contract_month_gap("JM2705", "JM2709"), 4)
+        self.assertEqual(au.contract_month_gap("BU2703", "BU2706"), 3)
+        deep_back = au.compute_term_structure(1100.0, 1050.0, 4, "JM2705", "JM2709")
+        self.assertTrue(deep_back["available"])
+        self.assertEqual(deep_back["veto_dir"], "bear")
+        self.assertGreaterEqual(deep_back["roll_yield_pct"], 8.0)
+
+        deep_contango = au.compute_term_structure(1000.0, 1050.0, 4, "LH2703", "LH2707")
+        self.assertTrue(deep_contango["available"])
+        self.assertEqual(deep_contango["veto_dir"], "bull")
+        self.assertLessEqual(deep_contango["roll_yield_pct"], -8.0)
+
+        flat = au.compute_term_structure(1000.0, 998.0, 4, "RB2705", "RB2709")
+        self.assertIsNone(flat["veto_dir"])
+
+    def test_fundamental_loader_and_staleness_decay(self):
+        fp = ROOT / "data" / "fundamentals.json"
+        jm = au.load_fundamental_factor(fp, "jm", datetime.date(2026, 12, 17))
+        self.assertTrue(jm["available"])
+        self.assertFalse(jm["stale"])
+        self.assertGreater(jm["effective_score"], 0.45)
+
+        lh = au.load_fundamental_factor(fp, "lh", datetime.date(2026, 12, 17))
+        self.assertTrue(lh["available"])
+        self.assertLess(lh["effective_score"], -0.45)
+
+        stale_jm = au.load_fundamental_factor(fp, "jm", datetime.date(2027, 2, 1))
+        self.assertTrue(stale_jm["stale"])
+        self.assertFalse(stale_jm["available"])
+        self.assertEqual(stale_jm["effective_score"], 0.0)
+
+    def test_quant_evaluate_multifactor_vetoes(self):
+        cfg = au.SYMBOL_MAP["jm"]
+        vinfo = {"status": "dual_ok", "label": "双源一致", "detail": "测试双源一致", "src": "新浪+东财"}
+
+        # 1) 减仓虚破拦截
+        item1 = {"id": "jm", "name": "焦煤", "code": "JM2705"}
+        au.quant_evaluate(item1, self._make_trend_rows("bull", "shrink"), vinfo, cfg, active_contract="JM2705")
+        self.assertEqual(item1["mainSignal"], "watch")
+        self.assertIn("持仓量", item1["actionSummary"])
+        self.assertEqual(len(item1["quantScores"]), 7)
+
+        # 2) 深度Back拦截逆势做空
+        item2 = {"id": "jm", "name": "焦煤", "code": "JM2705"}
+        ts_back = au.compute_term_structure(1100.0, 1050.0, 4, "JM2705", "JM2709")
+        au.quant_evaluate(item2, self._make_trend_rows("bear", "expand"), vinfo, cfg, active_contract="JM2705", term_ctx=ts_back)
+        self.assertEqual(item2["mainSignal"], "watch")
+        self.assertIn("期限结构", item2["actionSummary"])
+
+    def test_walk_forward_oos_ab_compare(self):
+        cfg = bt.SYMBOL_MAP["p"]
+        rows = bt.generate_synthetic_rows(seed=103, n=420, base=4500.0)
+        res = bt.compare_oos_ab(rows, cfg)
+        for key in ("baseline", "oi_ts", "full_3factor"):
+            self.assertIn(key, res)
+            self.assertIn("win_rate", res[key])
+            self.assertIn("expectancy_r", res[key])
+        self.assertGreaterEqual(res["baseline"]["trades"], res["full_3factor"]["trades"])
+
+
+
+
+class TestV9TenFactorAndBU2704(unittest.TestCase):
+    def test_bu_roll_months_includes_04_and_generates_bu2704(self):
+        cfg = au.SYMBOL_MAP["bu"]
+        self.assertIn(4, cfg["roll_months"])
+        cands = au.generate_candidate_contracts(cfg, datetime.date(2026, 12, 18), count=4)
+        self.assertIn("BU2704", cands)
+        self.assertIn("BU2703", cands)
+
+    def test_fundamentals_v2_schema_backward_compatible_and_v9_fields(self):
+        fp = ROOT / "data" / "fundamentals.json"
+        data = json.loads(fp.read_text(encoding="utf-8"))
+        self.assertEqual(data.get("schema_version"), "2.0")
+        for cid in ("jm", "rb", "bu", "p", "lh", "jd"):
+            rec = data["commodities"][cid]
+            self.assertEqual(len(rec["monthly_seasonality"]), 12)
+            self.assertIsInstance(rec["events"], list)
+            # Live auto_update.py loader stays 100% compatible
+            f_res = au.load_fundamental_factor(fp, cid, datetime.date(2026, 12, 18))
+            self.assertTrue(f_res["available"])
+            self.assertFalse(f_res["stale"])
+
+    def test_v9_micro_collision_detects_high_vol_small_body_clash(self):
+        rows = []
+        px = 1000.0
+        for i in range(25):
+            rows.append({"date": f"2026-11-{i+1:02d}", "open": px, "high": px + 10, "low": px - 10, "close": px + 5, "oi": 100000.0, "volume": 50000.0})
+            px += 4.0
+        # Inject a sharp bull-bear collision bar: 2.2x volume, +4% OI surge, tiny body with long wicks
+        rows.append({"date": "2026-11-26", "open": px, "high": px + 35, "low": px - 35, "close": px + 2, "oi": 104000.0, "volume": 115000.0})
+        res = bt.compute_v9_micro_collision(rows, len(rows) - 1)
+        self.assertTrue(res["collision_veto"])
+        self.assertGreaterEqual(res["micro_collision"], 0.45)
+        self.assertEqual(res["oi_quadrant"], "增仓上涨")
+
+    def test_v9_basis_layer_and_graceful_degradation(self):
+        full = bt.compute_v9_basis_layer(futures_px=1300.0, spot_px=1420.0, roll_yield_pct=10.0)
+        self.assertGreater(full["basis"], 0)
+        self.assertEqual(full["veto_dir"], "bear")
+        # Graceful degradation when spot_px is None
+        deg = bt.compute_v9_basis_layer(futures_px=1300.0, spot_px=None, roll_yield_pct=-9.0)
+        self.assertIsNone(deg["basis"])
+        self.assertEqual(deg["veto_dir"], "bull")
+
+    def test_v9_event_decay_and_expiry(self):
+        evs = [
+            {"title": "Active shock", "direction": 1, "strength": 0.8, "date": "2026-12-16", "ttl_days": 4},
+            {"title": "Expired shock", "direction": -1, "strength": 1.0, "date": "2026-12-01", "ttl_days": 5},
+        ]
+        val = bt.compute_v9_event_decay(evs, datetime.date(2026, 12, 18))
+        self.assertAlmostEqual(val, 0.4, places=3)  # (4-2)/4 * 0.8 = 0.4
+
+    def test_v9_fund_cycle_layer_and_staleness(self):
+        rec = {
+            "updated_at": "2026-12-18", "max_age_days": 14,
+            "inventory_score": 0.4, "inventory_days": 9.0, "inventory_days_normal": 15.0,
+            "demand_score": 0.5, "monthly_seasonality": [0.0]*11 + [0.4],
+        }
+        fresh = bt.compute_v9_fund_cycle_layer(rec, datetime.date(2026, 12, 18))
+        self.assertFalse(fresh["stale"])
+        self.assertGreater(fresh["fund_layer"], 0.4)
+        stale = bt.compute_v9_fund_cycle_layer(rec, datetime.date(2027, 1, 20))
+        self.assertTrue(stale["stale"])
+
+    def test_v9_ab_compare_offline_end_to_end(self):
+        rows = bt.generate_synthetic_rows(seed=201, n=420, base=3000.0)
+        cmp_res = bt.compare_v9_ab(rows, bt.SYMBOL_MAP["jm"])
+        for k in ("v0", "v8", "v9_ortho"):
+            self.assertIn(k, cmp_res)
+            self.assertIn("expectancy_r", cmp_res[k])
+        self.assertIn("promotion_gate_passed", cmp_res)
+
+
 if __name__ == "__main__":
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(QuantSystemTests)
+    suite = unittest.TestSuite([unittest.defaultTestLoader.loadTestsFromTestCase(QuantSystemTests), unittest.defaultTestLoader.loadTestsFromTestCase(TestMultiFactorUpgrade), unittest.defaultTestLoader.loadTestsFromTestCase(TestV9TenFactorAndBU2704)])
     res = unittest.TextTestRunner(verbosity=2).run(suite)
     sys.exit(0 if res.wasSuccessful() else 1)
