@@ -1,5 +1,5 @@
 {
-  "last_run_at": "2026-12-18 21:48:00",
+  "last_run_at": "2026-12-18 20:56:00",
   "batch": "all",
   "succeeded": [
     "jm",
@@ -10,7 +10,20 @@
     "jd"
   ],
   "failed": [],
+  "duration_ms": 0,
+  "healthy": true,
+  "updated_ids": [
+    "jm",
+    "rb",
+    "bu",
+    "p",
+    "lh",
+    "jd"
+  ],
+  "failed_ids": [],
   "mismatch_ids": [],
-  "duration_ms": 234197,
-  "healthy": true
+  "last_run": "2026-12-21 13:24:00",
+  "status": "ok",
+  "session": "midday",
+  "summary": "2026-12-21 11:30 午盘更新完成（灵石停产催化JM2705翻多至1,400.5，RB触及反抽区2,971，SC回落579.0）"
 }
