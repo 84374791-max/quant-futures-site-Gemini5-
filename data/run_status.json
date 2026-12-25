@@ -1,5 +1,5 @@
 {
-  "last_run_at": "2026-12-24 20:41:00",
+  "last_run_at": "2026-12-25 09:42:53",
   "batch": "all",
   "succeeded": [
     "jm",
@@ -10,26 +10,7 @@
     "jd"
   ],
   "failed": [],
-  "duration_ms": 0,
-  "healthy": true,
-  "updated_ids": [
-    "jm",
-    "rb",
-    "bu",
-    "p",
-    "lh",
-    "jd"
-  ],
-  "failed_ids": [],
   "mismatch_ids": [],
-  "last_run": "2026-12-24 20:41:00",
-  "status": "ok",
-  "session": "pre_night_close_audit",
-  "summary": "12-24 晚盘前收盘反测：JM2705冲高1,438砸回1,391.0(+0.51%)确认假突破撤单转观望；LH2703官收8,615(-2.38%)空单浮盈扩至+145点(+0.69R)，远月LH2705跌至9,680假突破坐实；RB2705(2,967)迎Mysteel社库+6.18万吨累库拐点持空；SC官收568.0(-5.08%)硬否决锁定BU2706/P2705观望",
-  "updated_at": "2026-12-24 20:41:00",
-  "ok_count": 6,
-  "degraded_count": 2,
-  "failed_count": 0,
-  "note": "2026-12-24 晚盘前(20:41)15:00官方收盘更新与样本外实盘反测完成（含JM假突破撤单、LH2703空单+145点、RB社库拐点及SC -5.08%硬否决）",
-  "last_success_at": "2026-12-24 20:41:00"
+  "duration_ms": 200644,
+  "healthy": true
 }
