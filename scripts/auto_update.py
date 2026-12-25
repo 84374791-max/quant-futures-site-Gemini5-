@@ -1851,8 +1851,8 @@ def main():
                         verify_info["label"] = "实时单源"
                         verify_info["src"] = f"{rt_info.get('rt_source', '实时')}(单源)"
                     verify_info["detail"] = f"{verify_info.get('detail', '')} · 已合并{rt_info.get('rt_source', '实时')}({rt_info.get('session_label', '')})"
-                term_ctx = fetch_term_structure(cfg, active_code, rows[-1]["close"], now_dt.date())
-                fund_ctx = load_fundamental_factor(ROOT / "data" / "fundamentals.json", cid, now_dt.date())
+                term_ctx = fetch_term_structure(cfg, active_code, rows[-1]["close"], now.date())
+                fund_ctx = load_fundamental_factor(data_dir / "fundamentals.json", item["id"], now.date())
                 quant_evaluate(item, rows, verify_info, cfg, crude_ctx=crude_ctx, active_contract=active_code, rolled_from=(prev_contract if rolled else None), term_ctx=term_ctx, fund_ctx=fund_ctx)
                 sess_item = rt_info.get("session_label") or infer_session_label(now, has_night_session=has_night)
                 item["dataSession"] = sess_item
