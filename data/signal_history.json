@@ -1,85 +1,187 @@
 {
-  "updated_at": "2026-12-18 20:56:00",
+  "updated_at": "2026-12-25 20:04:02",
   "summary": {
-    "total_records": 15,
-    "directional_trades": 7,
-    "watch_vetoes": 8,
+    "total_records": 21,
+    "directional_trades": 8,
+    "watch_vetoes": 13,
     "closed_wins": 1,
     "closed_losses": 0,
     "closed_breakevens": 0,
     "win_rate_pct": 100.0,
     "avg_r": 1.17,
-    "profit_factor": 1.17,
-    "by_commodity": {
-      "jm": {
-        "total": 2,
-        "open": 0,
-        "closed": 0,
-        "win_rate_pct": 0.0,
-        "avg_r": 0.0,
-        "missed_fills": 0,
-        "profit_factor": 0.0,
-        "expectancy_r": 0.0
-      },
-      "rb": {
-        "total": 2,
-        "open": 1,
-        "closed": 0,
-        "win_rate_pct": 0.0,
-        "avg_r": 0.0,
-        "missed_fills": 0,
-        "profit_factor": 0.0,
-        "expectancy_r": 0.0
-      },
-      "bu": {
-        "total": 3,
-        "open": 0,
-        "closed": 0,
-        "win_rate_pct": 0.0,
-        "avg_r": 0.0,
-        "missed_fills": 1,
-        "profit_factor": 0.0,
-        "expectancy_r": 0.0
-      },
-      "p": {
-        "total": 2,
-        "open": 0,
-        "closed": 0,
-        "win_rate_pct": 0.0,
-        "avg_r": 0.0,
-        "missed_fills": 0,
-        "profit_factor": 0.0,
-        "expectancy_r": 0.0
-      },
-      "lh": {
-        "total": 4,
-        "open": 1,
-        "closed": 1,
-        "win_rate_pct": 100.0,
-        "avg_r": 1.17,
-        "missed_fills": 2,
-        "profit_factor": 1.17,
-        "expectancy_r": 1.17
-      },
-      "jd": {
-        "total": 2,
-        "open": 1,
-        "closed": 0,
-        "win_rate_pct": 0.0,
-        "avg_r": 0.0,
-        "missed_fills": 0,
-        "profit_factor": 0.0,
-        "expectancy_r": 0.0
-      }
-    },
     "expectancy_r": 1.17,
+    "profit_factor": 1.17,
     "missed_fills": 3,
     "fill_rate_pct": 25.0,
     "max_drawdown_r": 0.0,
     "max_consec_losses": 0,
-    "current_loss_streak": 0
+    "current_loss_streak": 0,
+    "by_commodity": {
+      "jm": {
+        "total": 3,
+        "open": 0,
+        "closed": 0,
+        "missed_fills": 0,
+        "win_rate_pct": 0.0,
+        "avg_r": 0.0,
+        "profit_factor": 0.0,
+        "expectancy_r": 0.0
+      },
+      "rb": {
+        "total": 3,
+        "open": 1,
+        "closed": 0,
+        "missed_fills": 0,
+        "win_rate_pct": 0.0,
+        "avg_r": 0.0,
+        "profit_factor": 0.0,
+        "expectancy_r": 0.0
+      },
+      "bu": {
+        "total": 4,
+        "open": 0,
+        "closed": 0,
+        "missed_fills": 1,
+        "win_rate_pct": 0.0,
+        "avg_r": 0.0,
+        "profit_factor": 0.0,
+        "expectancy_r": 0.0
+      },
+      "p": {
+        "total": 3,
+        "open": 0,
+        "closed": 0,
+        "missed_fills": 0,
+        "win_rate_pct": 0.0,
+        "avg_r": 0.0,
+        "profit_factor": 0.0,
+        "expectancy_r": 0.0
+      },
+      "lh": {
+        "total": 5,
+        "open": 2,
+        "closed": 1,
+        "missed_fills": 2,
+        "win_rate_pct": 100.0,
+        "avg_r": 1.17,
+        "profit_factor": 1.17,
+        "expectancy_r": 1.17
+      },
+      "jd": {
+        "total": 3,
+        "open": 1,
+        "closed": 0,
+        "missed_fills": 0,
+        "win_rate_pct": 0.0,
+        "avg_r": 0.0,
+        "profit_factor": 0.0,
+        "expectancy_r": 0.0
+      }
+    }
   },
   "records": [
+    {
+      "date": "2026-12-25",
+      "id": "jd",
+      "contract": "JD2706",
+      "signal": "watch",
+      "label": "⏸ 观望",
+      "ref_price": 2767.0,
+      "entry_low": null,
+      "entry_high": null,
+      "entry_mid": null,
+      "entry_touched": null,
+      "stop": null,
+      "tp1": null,
+      "outcome": "watch",
+      "r_multiple": null,
+      "note": "震荡无趋势（ER=0.22），暂不入场"
+    },
+    {
+      "date": "2026-12-25",
+      "id": "lh",
+      "contract": "LH2703",
+      "signal": "bear",
+      "label": "▼ 看空",
+      "ref_price": 8535.0,
+      "entry_low": 8695.0,
+      "entry_high": 8790.0,
+      "entry_mid": 8742.5,
+      "entry_touched": false,
+      "stop": 8965.0,
+      "tp1": 8180.0,
+      "outcome": "open",
+      "r_multiple": null,
+      "note": "趋势偏空（R:R 2.5:1），等反抽入手区轻空"
+    },
+    {
+      "date": "2026-12-25",
+      "id": "p",
+      "contract": "P2705",
+      "signal": "watch",
+      "label": "⏸ 观望",
+      "ref_price": 9350.0,
+      "entry_low": null,
+      "entry_high": null,
+      "entry_mid": null,
+      "entry_touched": null,
+      "stop": null,
+      "tp1": null,
+      "outcome": "watch",
+      "r_multiple": null,
+      "note": "震荡无趋势（ER=0.19），暂不入场"
+    },
+    {
+      "date": "2026-12-25",
+      "id": "bu",
+      "contract": "BU2706",
+      "signal": "watch",
+      "label": "⏸ 观望",
+      "ref_price": 3953.0,
+      "entry_low": null,
+      "entry_high": null,
+      "entry_mid": null,
+      "entry_touched": null,
+      "stop": null,
+      "tp1": null,
+      "outcome": "watch",
+      "r_multiple": null,
+      "note": "震荡无趋势（ER=0.06），暂不入场"
+    },
+    {
+      "date": "2026-12-25",
+      "id": "rb",
+      "contract": "RB2705",
+      "signal": "watch",
+      "label": "⏸ 观望",
+      "ref_price": 2973.0,
+      "entry_low": null,
+      "entry_high": null,
+      "entry_mid": null,
+      "entry_touched": null,
+      "stop": null,
+      "tp1": null,
+      "outcome": "watch",
+      "r_multiple": null,
+      "note": "震荡无趋势（ER=0.26），暂不入场"
+    },
+    {
+      "date": "2026-12-25",
+      "id": "jm",
+      "contract": "JM2705",
+      "signal": "watch",
+      "label": "⏸ 观望",
+      "ref_price": 1387.0,
+      "entry_low": null,
+      "entry_high": null,
+      "entry_mid": null,
+      "entry_touched": null,
+      "stop": null,
+      "tp1": null,
+      "outcome": "watch",
+      "r_multiple": null,
+      "note": "震荡无趋势（ER=0.12），暂不入场"
+    },
     {
       "date": "2026-12-18",
       "id": "rb",
@@ -95,7 +197,9 @@
       "note": "增仓6.68万手放量跌破2,980收2,947，挂反抽2,970–2,995轻空",
       "entry_low": 2970.0,
       "entry_high": 2995.0,
-      "entry_touched": false
+      "entry_touched": true,
+      "touched_date": "2026-12-25",
+      "mtm_r": 0.13
     },
     {
       "date": "2026-12-18",
@@ -112,7 +216,9 @@
       "note": "主力空增收8,655(-1.14%)，深贴水1,095元禁追低，挂反抽8,760–8,820半仓空",
       "entry_low": 8760.0,
       "entry_high": 8820.0,
-      "entry_touched": false
+      "entry_touched": false,
+      "breakeven_armed": true,
+      "mtm_r": 1.27
     },
     {
       "date": "2026-12-18",
@@ -129,7 +235,8 @@
       "note": "跌破2,800收2,799(-0.85%)，挂反抽2,828–2,850轻空",
       "entry_low": 2828.0,
       "entry_high": 2850.0,
-      "entry_touched": false
+      "entry_touched": false,
+      "mtm_r": 0.95
     },
     {
       "date": "2026-12-18",
