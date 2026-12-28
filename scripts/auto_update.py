@@ -1881,7 +1881,11 @@ def main():
         sess_lbl = infer_session_label(now, has_night_session=True)
         payload["latest_bar_date"] = latest_bd
         payload["session_label"] = sess_lbl
-        payload["updated_date"] = f"{latest_bd} {now.strftime('%H:%M')} {sess_lbl}"
+        now_date_str = now.strftime("%Y-%m-%d")
+        if latest_bd != now_date_str:
+            payload["updated_date"] = f"{latest_bd} 交易日 · {now.strftime('%m-%d %H:%M')} {sess_lbl}"
+        else:
+            payload["updated_date"] = f"{latest_bd} {now.strftime('%H:%M')} {sess_lbl}"
     payload["portfolio_risk"] = compute_portfolio_risk(payload["commodities"])
     payload["source_monitor"] = detect_source_changes(prev_src_map, payload["commodities"], failed)
     payload["model_version"] = "v11.6"
