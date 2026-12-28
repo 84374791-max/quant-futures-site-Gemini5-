@@ -1,9 +1,9 @@
 {
-  "updated_at": "2026-12-28 22:05:14",
+  "updated_at": "2026-12-29 01:41:55",
   "summary": {
     "total_records": 27,
-    "directional_trades": 9,
-    "watch_vetoes": 18,
+    "directional_trades": 10,
+    "watch_vetoes": 17,
     "closed_wins": 2,
     "closed_losses": 0,
     "closed_breakevens": 0,
@@ -29,7 +29,7 @@
       },
       "rb": {
         "total": 4,
-        "open": 1,
+        "open": 2,
         "closed": 0,
         "missed_fills": 0,
         "win_rate_pct": 0.0,
@@ -120,7 +120,7 @@
       "contract": "P2705",
       "signal": "watch",
       "label": "⏸ 观望",
-      "ref_price": 9323.0,
+      "ref_price": 9343.0,
       "entry_low": null,
       "entry_high": null,
       "entry_mid": null,
@@ -129,7 +129,7 @@
       "tp1": null,
       "outcome": "watch",
       "r_multiple": null,
-      "note": "震荡无趋势（ER=0.21），暂不入场"
+      "note": "震荡无趋势（ER=0.22），暂不入场"
     },
     {
       "date": "2026-12-28",
@@ -137,7 +137,7 @@
       "contract": "BU2706",
       "signal": "watch",
       "label": "⏸ 观望",
-      "ref_price": 3991.0,
+      "ref_price": 3999.0,
       "entry_low": null,
       "entry_high": null,
       "entry_mid": null,
@@ -146,24 +146,24 @@
       "tp1": null,
       "outcome": "watch",
       "r_multiple": null,
-      "note": "震荡无趋势（ER=0.06），暂不入场"
+      "note": "震荡无趋势（ER=0.05），暂不入场"
     },
     {
       "date": "2026-12-28",
       "id": "rb",
       "contract": "RB2705",
-      "signal": "watch",
-      "label": "⏸ 观望",
-      "ref_price": 2969.0,
-      "entry_low": null,
-      "entry_high": null,
-      "entry_mid": null,
-      "entry_touched": null,
-      "stop": null,
-      "tp1": null,
-      "outcome": "watch",
+      "signal": "bear",
+      "label": "▼ 看空",
+      "ref_price": 2955.0,
+      "entry_low": 2955.0,
+      "entry_high": 2963.0,
+      "entry_mid": 2959.0,
+      "entry_touched": false,
+      "stop": 2990.0,
+      "tp1": 2881.0,
+      "outcome": "open",
       "r_multiple": null,
-      "note": "震荡无趋势（ER=0.34），暂不入场"
+      "note": "趋势偏空（R:R 2.5:1），等反抽入手区轻空"
     },
     {
       "date": "2026-12-28",
@@ -171,7 +171,7 @@
       "contract": "JM2705",
       "signal": "watch",
       "label": "⏸ 观望",
-      "ref_price": 1376.5,
+      "ref_price": 1350.5,
       "entry_low": null,
       "entry_high": null,
       "entry_mid": null,
@@ -180,7 +180,7 @@
       "tp1": null,
       "outcome": "watch",
       "r_multiple": null,
-      "note": "震荡无趋势（ER=0.12），暂不入场"
+      "note": "震荡无趋势（ER=0.05），暂不入场"
     },
     {
       "date": "2026-12-25",
@@ -303,7 +303,7 @@
       "entry_high": 2995.0,
       "entry_touched": true,
       "touched_date": "2026-12-25",
-      "mtm_r": 0.19
+      "mtm_r": 0.38
     },
     {
       "date": "2026-12-18",
