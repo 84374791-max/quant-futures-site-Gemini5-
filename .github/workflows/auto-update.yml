@@ -2,11 +2,11 @@ name: Quant Futures Auto Update
 
 on:
   schedule:
-    # 北京时间工作日 08:35(早盘前/含隔夜夜盘) / 13:05(午盘收) / 15:02(日盘收) / 23:02(夜盘收)（UTC+8 -> UTC，周末不触发，节假日自动跳过）
+    # 北京时间工作日 08:35(早盘前/含隔夜夜盘) / 13:05(午盘收) / 15:15(日盘收兜底) / 23:15(夜盘收兜底)（UTC+8 -> UTC，周末不触发，节假日自动跳过）
     - cron: '35 0 * * 1-5'
     - cron: '5 5 * * 1-5'
-    - cron: '2 7 * * 1-5'
-    - cron: '2 15 * * 1-5'
+    - cron: '15 7 * * 1-5'
+    - cron: '15 15 * * 1-5'
   workflow_dispatch:
     inputs:
       run_backtest:
@@ -34,7 +34,7 @@ jobs:
           python3 scripts/run_tests.py
           python3 scripts/maintain_events.py
           python3 scripts/health_check.py
-      - name: Run quant engine (weekdays 08:35 / 13:05 / 15:02 / 23:02 CST, auto-skip CN holidays)
+      - name: Run quant engine (weekdays 08:35 / 13:05 / 15:15 / 23:15 CST, auto-skip CN holidays)
         env:
           QUANT_WEBHOOK_URL: ${{ secrets.QUANT_WEBHOOK_URL }}
         run: |
