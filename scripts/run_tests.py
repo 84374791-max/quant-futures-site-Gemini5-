@@ -2521,9 +2521,9 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("v11.6", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
 
 
-    def test_299_workflow_uses_weekday_0830_1300_2030_cst_and_no_weekend_cron(self):
+    def test_299_workflow_uses_weekday_0400_1900_cst_and_no_weekend_cron(self):
         wf = (ROOT / ".github" / "workflows" / "auto-update.yml").read_text(encoding="utf-8")
-        for expr in ("35 0 * * 1-5", "5 5 * * 1-5", "15 7 * * 1-5", "15 15 * * 1-5"):
+        for expr in ("0 20 * * 1-5", "0 11 * * 1-5"):
             self.assertIn(expr, wf)
         self.assertNotIn("* * 6", wf)
         self.assertNotIn("* * 0", wf)
@@ -2637,7 +2637,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertFalse(info3["merged"])
         self.assertEqual(len(merged3), 2)
 
-    def test_308_v115_session_labels_and_four_session_workflow_crons(self):
+    def test_308_v115_session_labels_and_two_session_workflow_crons(self):
         tz8 = datetime.timezone(datetime.timedelta(hours=8))
         self.assertEqual(au.infer_session_label(datetime.datetime(2026, 12, 10, 8, 35, tzinfo=tz8), True), "隔夜夜盘收")
         self.assertEqual(au.infer_session_label(datetime.datetime(2026, 12, 10, 13, 5, tzinfo=tz8), True), "午盘收")
@@ -2646,7 +2646,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(au.infer_session_label(datetime.datetime(2026, 12, 10, 23, 15, tzinfo=tz8), False), "15:00 日盘收")
 
         yml = (ROOT / ".github" / "workflows" / "auto-update.yml").read_text(encoding="utf-8")
-        for cron_expr in ("35 0 * * 1-5", "5 5 * * 1-5", "15 7 * * 1-5", "15 15 * * 1-5"):
+        for cron_expr in ("0 20 * * 1-5", "0 11 * * 1-5"):
             self.assertIn(cron_expr, yml)
 
     def test_309_v115_frontend_session_freshness_guard(self):
