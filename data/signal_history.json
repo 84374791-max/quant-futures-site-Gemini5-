@@ -1,9 +1,9 @@
 {
-  "updated_at": "2026-12-31 08:56:47",
+  "updated_at": "2026-12-31T10:27:13.231379+08:00",
   "summary": {
-    "total_records": 39,
+    "total_records": 40,
     "directional_trades": 14,
-    "watch_vetoes": 25,
+    "watch_vetoes": 26,
     "closed_wins": 2,
     "closed_losses": 0,
     "closed_breakevens": 0,
@@ -76,10 +76,37 @@
         "avg_r": 0.0,
         "profit_factor": 0.0,
         "expectancy_r": 0.0
+      },
+      "lc": {
+        "total": 1,
+        "open": 0,
+        "closed": 0,
+        "missed_fills": 0,
+        "win_rate_pct": 0.0,
+        "avg_r": 0.0,
+        "profit_factor": 0.0,
+        "expectancy_r": 0.0
       }
     }
   },
   "records": [
+    {
+      "date": "2026-12-30",
+      "id": "lc",
+      "contract": "LC2705",
+      "signal": "watch",
+      "label": "⏸ 观望",
+      "ref_price": 85580.0,
+      "entry_low": null,
+      "entry_high": null,
+      "entry_mid": null,
+      "entry_touched": null,
+      "stop": null,
+      "tp1": null,
+      "outcome": "watch",
+      "r_multiple": null,
+      "note": "碳酸锂专属闸门：仅监控，不输出交易指令"
+    },
     {
       "date": "2026-12-30",
       "id": "jd",

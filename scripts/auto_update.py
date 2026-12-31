@@ -17,7 +17,7 @@ CN_HOLIDAYS = {
     "2027-01-01","2027-01-02","2027-01-03",
     "2027-02-05","2027-02-06","2027-02-07","2027-02-08","2027-02-09","2027-02-10","2027-02-11","2027-02-12",
 }
-MORNING_IDS = ["lh", "jd"]
+MORNING_IDS = ["lh", "jd", "lc"]
 EVENING_IDS = ["jm", "rb", "bu", "p"]
 
 SYMBOL_MAP = {
@@ -27,6 +27,7 @@ SYMBOL_MAP = {
     "p":  {"prefix": "P",  "em_mkt": "114", "contract": "P2705",  "roll_months": [1, 5, 9],          "decimals": 0, "mult": 10, "tick": 2.0, "margin_rate": 0.12, "er_min": 0.35, "atr_mult": 2.2, "unit": "元/吨"},
     "lh": {"prefix": "LH", "em_mkt": "114", "contract": "LH2703", "roll_months": [1, 3, 5, 7, 9, 11],"decimals": 0, "mult": 16, "tick": 5.0, "margin_rate": 0.14, "er_min": 0.32, "atr_mult": 1.8, "unit": "元/吨"},
     "jd": {"prefix": "JD", "em_mkt": "114", "contract": "JD2706", "roll_months": [1, 5, 6, 9],       "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.12, "er_min": 0.32, "atr_mult": 1.8, "unit": "元/500kg"},
+    "lc": {"prefix": "LC", "em_mkt": "225", "contract": "LC2705", "fixed_contract": True, "roll_months": list(range(1, 13)), "decimals": 0, "mult": 1, "tick": 20.0, "margin_rate": 0.20, "er_min": 0.40, "atr_mult": 2.5, "unit": "元/吨"},
 }
 CRUDE_CFG = {"prefix": "SC", "em_mkt": "142", "contract": "SC2702", "roll_months": list(range(1, 13))}
 HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"}
@@ -80,6 +81,9 @@ def http_get_retry(url: str, retries: int = 2, timeout: int = 12, encoding: str 
 
 def generate_candidate_contracts(cfg: dict, ref_date: datetime.date, count: int = 3) -> list:
     """生成未来有效的候选主力合约代码，自动跳过距离交割月首日 ≤35 天的临近交割合约。"""
+    if cfg.get("fixed_contract"):
+        delivery = datetime.date(2000 + int(cfg["contract"][-4:-2]), int(cfg["contract"][-2:]), 1)
+        return [cfg["contract"]] if (delivery - ref_date).days > 35 else []
     cands = []
     cutoff = ref_date + datetime.timedelta(days=35)
     y = ref_date.year
@@ -187,6 +191,11 @@ def should_rollover(prev_contract: str, best_code: str, liq_map: dict, valid_can
 
 def resolve_active_contract(cfg: dict, prev_contract: str, ref_date: datetime.date) -> tuple:
     """自动识别当前流动性最高的主力合约，并带 15% 滞回防抖检测主力换月。"""
+    if cfg.get("fixed_contract"):
+        delivery = datetime.date(2000 + int(cfg["contract"][-4:-2]), int(cfg["contract"][-2:]), 1)
+        if (delivery - ref_date).days <= 35:
+            raise ValueError(f"{cfg['contract']} 已进入35天交割隔离期，暂停分析；指定合约不自动换月")
+        return cfg["contract"], False
     cands = generate_candidate_contracts(cfg, ref_date, count=3)
     liq_map = {}
     best_code = cands[0]
@@ -1012,6 +1021,10 @@ def compute_term_structure(near_price: float, far_price: float, month_gap: int, 
 
 def fetch_term_structure(cfg: dict, active_contract: str, near_price: float, ref_date: datetime.date) -> dict:
     """抓取下一活跃远月合约报价并计算实时期限结构（单边异常自动降级中性，不阻断主流程）。"""
+    if cfg.get("prefix") == "LC":
+        result = compute_term_structure(near_price, 0.0, 4, active_contract, "")
+        result["note"] = "碳酸锂跨月同日报价及流动性尚未核齐，月差不评分；避免将短月差年化后直接解释为现货短缺。"
+        return result
     try:
         cands = generate_candidate_contracts(cfg, ref_date, count=4)
         act_ym = _contract_yymm(active_contract)
@@ -1059,6 +1072,8 @@ def load_fundamental_factor(fund_path: Path, cid: str, ref_date: datetime.date) 
         rec = (data.get("commodities") or {}).get(cid)
         if not isinstance(rec, dict):
             return default_neutral
+        if rec.get("available") is False:
+            return dict(default_neutral, summary=rec.get("summary") or default_neutral["summary"])
         w = data.get("weights") or {}
         w_inv = _safe_float(w.get("inventory_score"), 0.40)
         w_sup = _safe_float(w.get("supply_policy_score"), 0.35)
@@ -1277,6 +1292,23 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
                         f"等基本面转向或 ER ≥ {er_min + 0.10:.2f} 强趋势确认"
                     )
 
+    if item["id"] == "lc" and not veto_reason:
+        lc_missing = []
+        if verify_info["status"] != "dual_ok":
+            lc_missing.append("同合约双源未一致")
+        if not fund_res.get("available") or fund_res.get("stale"):
+            lc_missing.append("现货/库存/产销基本面未核验或已过期")
+        if not oi_res.get("available"):
+            lc_missing.append("持仓序列不足")
+        if cfg.get("calib_source", "").startswith("Walk-Forward OOS") is False:
+            lc_missing.append("LC2705专属样本外校准未通过")
+        if atr20 / c >= 0.06:
+            lc_missing.append("ATR20/价格达到6%高波动观察阈值")
+        if lc_missing:
+            veto_reason = ("⏸ 观望", "碳酸锂专属闸门：仅监控，不输出交易指令",
+                           "；".join(lc_missing) + "。阈值为保守工程假设，非验证过的盈利参数。",
+                           "等数据核验、样本外校准及高波动风险检查通过")
+
     rr_val = None
     if not veto_reason and er >= er_min and c > ma20:
         entry_low = round_to_tick(max(ma20, ma10 - 0.25 * atr20), tick, dec)
@@ -1393,6 +1425,31 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
         item["facts"].insert(0, f"主力合约自动换月提醒：由 {rolled_from} 切换至 {contract}，切换日自动进入冷却观望。")
     if item["id"] in ("bu", "p") and crude_ctx is not None:
         item["facts"].append(f"关联原油 {crude_ctx.get('contract','SC')}（{crude_ctx['date']}）收盘 {crude_ctx['close']}，1日 {crude_ctx['ret1']:+.2f}% / 3日 {crude_ctx['ret3']:+.2f}%。")
+    if item["id"] == "lc":
+        apply_lithium_profile(item, rows, cfg, atr20, er)
+
+
+def apply_lithium_profile(item: dict, rows: list, cfg: dict, atr20: float, er: float):
+    """LC2705专属说明；产业指标缺失明确显示，不用其他品种台账代填。"""
+    c = rows[-1]["close"]
+    item["modelDiff"] += " 指定LC2705单合约，不与LC0主连混算、不自动换月；ER≥0.40、2.5×ATR为未校准保守初值，非盈利承诺。"
+    item["facts"].extend([
+        f"碳酸锂专属波动：ATR20/价格={atr20/c:.2%}，ER20={er:.3f}；1吨/手，最小变动20元/吨，一跳20元/手。涨跌幅为对昨收，并非交易所对昨结口径。",
+        "仅日盘、无夜盘；晨报沿用上一完整日盘，不能将夜间抓取时间当作新成交时间。跳空、连续封板和提保可能使止损无法按预设价成交。",
+        "库存须区分冶炼厂/下游/贸易环节与交易所仓单；仓单注销不等于实际消费，总库存下降也不自动代表电池级可交割货紧缺。",
+        "供给跟踪锂辉石进口与到岸成本、锂云母矿山环保/采矿政策、盐湖季节性产量、冶炼开工和检修；成本线不是硬底，停产传闻须核验。",
+        "需求区分磷酸铁锂/三元正极排产、动力/储能电芯、终端装机与出口；排产、出货和实际消耗不可等同。",
+        "LC2705对应2027年5月供需预期：检视节后复产、盐湖季节变化及订单兑现，不把当前淡旺季机械外推到五月。",
+        "基差使用同日同口径含税电池级现货减LC2705；工碳/电碳等级、品牌、交割新规须区分。月差只反映曲线，不能单独证明缺货或产能过剩。",
+        "风险预算建议上限0.5%权益；一手风险加手续费和滑点超预算则0手，不因保证金较低而加杠杆。20%保证金仅测算假设，实际保证金、手续费、涨跌停和限仓以最新公告/期货公司为准。",
+    ])
+    item["sources"] = [
+        {"name": "广期所碳酸锂合约规格（非当日行情）", "url": "http://www.gfex.com.cn/gfex/tsl/sspz.shtml"},
+        {"name": "广期所碳酸锂业务细则（LC2610及以后交割规则须留意）", "url": "http://www.gfex.com.cn/gfex/pzxz/202307/1691b8534c2a489ebc84dba2215ca3de.shtml"},
+        {"name": "东方财富LC2705行情", "url": "https://quote.eastmoney.com/qihuo/lc2705.html"},
+    ]
+    if item.get("tradeParams"):
+        item["tradeParams"]["sizing"] = "研究预案：单笔≤0.5%权益；一手风险+费用滑点超过预算则0手；保证金为假设估算"
 
 
 
@@ -1623,6 +1680,7 @@ SECTOR_GROUPS = {
     "黑色系(焦煤/螺纹)": {"jm", "rb"},
     "原油联动(沥青/棕榈)": {"bu", "p"},
     "农畜系(生猪/鸡蛋)": {"lh", "jd"},
+    "新能源材料(碳酸锂)": {"lc"},
 }
 
 
@@ -1645,6 +1703,9 @@ def load_calibrated_overrides(bt_report: dict, cid: str, base_cfg: dict, ref_dat
             return cfg
     rec = (bt_report.get("results") or {}).get(cid)
     if not rec:
+        return cfg
+    if cid == "lc" and rec.get("contract") != base_cfg["contract"]:
+        cfg["calib_source"] = "LC2705专属校准合约不匹配，保留初值"
         return cfg
     if rec.get("oos_passed_gate") is False or rec.get("insufficient_bars") is True or rec.get("beats_baseline") is False:
         cfg["calib_source"] = "默认分层参数（OOS门禁/样本量/基线对比未通过）"
@@ -1873,6 +1934,10 @@ def main():
                 item["mainLabel"] = "⚠️ 暂停分析"
                 item["tradeParams"] = None
                 item["quickTip"] = "数据源采集失败，暂停输出方向与点位（绝不硬凑）"
+                if item["id"] == "lc":
+                    item["watchLines"] = {"entry": "暂停：指定LC2705数据或交割检查未通过",
+                                          "stopLoss": "不输出交易止损价", "takeProfit": "待数据和交割风险复核"}
+                    item["actionSummary"] = str(e)
                 print(f"[WARN] {item['name']} 失败: {e}")
     payload["updated_at"] = now.strftime("%Y-%m-%d %H:%M:%S")
     if succeeded:

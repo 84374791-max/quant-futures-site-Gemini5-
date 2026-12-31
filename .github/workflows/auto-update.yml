@@ -30,6 +30,7 @@ jobs:
       - name: Run regression test gate
         run: |
           python3 scripts/run_tests.py
+          python3 scripts/test_lithium.py
           python3 scripts/maintain_events.py
           python3 scripts/health_check.py
       - name: Run quant engine (weekdays 04:00 / 19:00 CST, 4-5h after close, auto-skip CN holidays)

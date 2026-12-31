@@ -273,6 +273,39 @@
         }
       ],
       "summary": "指定合约JD2706收2,721(+0.29%)，主产区现货3.87元/斤(馆陶3.56)，养殖成本降至3.42元/斤且淘汰日龄497天偏高，供应压力未改。"
+    },
+    "lc": {
+      "name": "碳酸锂",
+      "available": false,
+      "updated_at": "",
+      "max_age_days": 7,
+      "inventory_score": 0.0,
+      "supply_policy_score": 0.0,
+      "demand_margin_score": 0.0,
+      "spot_price": null,
+      "spot_unit": "元/吨（含税电池级，同日口径）",
+      "spot_source_note": "未接入已核验同日现货，不计算伪基差",
+      "inventory_days": null,
+      "inventory_days_normal": null,
+      "demand_score": 0.0,
+      "cycle_phase": "待核验",
+      "cycle_score": 0.0,
+      "monthly_seasonality": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "events": [],
+      "summary": "待核验：电池级现货、分环节库存/仓单、冶炼产量、正极排产、动力与储能需求。零分表示未评分，并非供需中性；未填假价格、未编造季节性。"
     }
   }
 }

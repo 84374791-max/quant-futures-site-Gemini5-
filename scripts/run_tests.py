@@ -230,7 +230,7 @@ class QuantSystemTests(unittest.TestCase):
     def test_22_latest_json_and_history_integrity(self):
         latest = json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))
         ids = [c["id"] for c in latest.get("commodities", [])]
-        self.assertEqual(ids, ["jm", "rb", "bu", "p", "lh", "jd"])
+        self.assertEqual(ids, ["jm", "rb", "bu", "p", "lh", "jd", "lc"])
         for c in latest["commodities"]:
             self.assertIn(c["mainSignal"], ("bull", "bear", "watch"))
             self.assertTrue(len(c.get("quantScores", [])) >= 4)
@@ -474,7 +474,7 @@ class QuantSystemTests(unittest.TestCase):
 
     def test_50_all_six_commodities_complete_display_fields(self):
         latest = json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(latest["commodities"]), 6)
+        self.assertEqual(len(latest["commodities"]), len(au.SYMBOL_MAP))
         for c in latest["commodities"]:
             for k in ("name", "code", "price", "mainSignal", "mainLabel", "quickTip", "timeframes"):
                 self.assertTrue(c.get(k), f"Missing {k} in {c.get('id')}")
@@ -1999,8 +1999,8 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIsNotNone(m)
         html_by_id = {c["id"]: c for c in json.loads(m.group(1))}
         json_by_id = {c["id"]: c for c in json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["commodities"]}
-        self.assertEqual(set(html_by_id.keys()), {"jm", "rb", "bu", "p", "lh", "jd"})
-        self.assertEqual(set(json_by_id.keys()), {"jm", "rb", "bu", "p", "lh", "jd"})
+        self.assertEqual(set(html_by_id.keys()), set(au.SYMBOL_MAP))
+        self.assertEqual(set(json_by_id.keys()), set(au.SYMBOL_MAP))
         for cid in ("jm", "rb", "bu", "p", "lh", "jd"):
             self.assertRegex(str(html_by_id[cid]["code"]), r"^[A-Z]{1,2}\d{4}$")
             self.assertRegex(str(json_by_id[cid]["code"]), r"^[A-Z]{1,2}\d{4}$")

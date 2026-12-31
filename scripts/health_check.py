@@ -22,7 +22,7 @@ REQUIRED_FILES = [
     "scripts/backtest_calibrate.py",
     "scripts/run_tests.py",
 ]
-EXPECTED_IDS = {"jm", "rb", "bu", "p", "lh", "jd"}
+EXPECTED_IDS = {"jm", "rb", "bu", "p", "lh", "jd", "lc"}
 
 
 def _reject_nan(val: str):

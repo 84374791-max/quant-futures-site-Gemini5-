@@ -15,6 +15,7 @@ SYMBOL_MAP = {
     "p":  {"name": "棕榈油", "contract": "P2705",  "sina": "P0",  "em": "114.p2705",  "mult": 10, "tick": 2.0, "fee_rt": 6.0,  "er_min": 0.35, "atr_mult": 2.2},
     "lh": {"name": "生猪", "contract": "LH2703", "sina": "LH0", "em": "114.lh2703", "mult": 16, "tick": 5.0, "fee_rt": 35.0, "er_min": 0.32, "atr_mult": 1.8},
     "jd": {"name": "鸡蛋", "contract": "JD2706", "sina": "JD0", "em": "114.jd2706", "mult": 10, "tick": 1.0, "fee_rt": 10.0, "er_min": 0.32, "atr_mult": 1.8},
+    "lc": {"name": "碳酸锂", "contract": "LC2705", "sina": "LC2705", "em": "225.lc2705", "mult": 1, "tick": 20.0, "fee_rt": 40.0, "er_min": 0.40, "atr_mult": 2.5},
 }
 HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"}
 MIN_WALKFORWARD_BARS = 150
@@ -102,6 +103,8 @@ def resolve_backtest_contract(cid: str, cfg: dict, latest_payload: dict = None) 
     """优先同步 data/latest.json 中的当前活跃主力合约，避免跨季换月后回测仍拉取过期合约。"""
     em_mkt = str(cfg["em"]).split(".")[0]
     contract = cfg["contract"]
+    if cid == "lc":
+        return contract, cfg["em"]
     if isinstance(latest_payload, dict):
         for item in (latest_payload.get("commodities") or []):
             if item.get("id") == cid and item.get("code"):
@@ -159,6 +162,8 @@ def fetch_history(cfg: dict, limit: int = 500, em_secid: str = None):
         txt = r.read().decode("utf-8", errors="ignore")
     arr = json.loads(re.search(r"=\((\[.*\])\)", txt, re.S).group(1))
     clean_rows = parse_sina_history_array(arr[-limit:])
+    if cfg.get("sina") == "LC2705":
+        return clean_rows, "新浪LC2705独立合约（未作主连复权）"
     adj_rows, roll_cnt = back_adjust_rollover_gaps(clean_rows)
     label = f"新浪连续(已向后复权{roll_cnt}次)" if roll_cnt > 0 else "新浪连续(无换月跳空)"
     return adj_rows, label

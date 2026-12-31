@@ -1646,10 +1646,169 @@ const COMMODITIES = [
       }
     },
     "dataSource": "九期网+新浪+华安"
+  },
+  {
+    "id": "lc",
+    "name": "碳酸锂",
+    "code": "LC2705",
+    "exchange": "GFEX",
+    "group": "新能源材料",
+    "schedule": "08:45 早班",
+    "dataSession": "15:00 日盘收（无夜盘）",
+    "barDate": "2026-12-30",
+    "eventAlert": null,
+    "priceDate": "2026-12-30",
+    "calibParams": {
+      "er_min": 0.4,
+      "atr_mult": 2.5,
+      "mult": 1,
+      "unit": "元/吨",
+      "source": "默认分层参数"
+    },
+    "price": "85,580",
+    "changePct": "+1.42%",
+    "changeDir": "up",
+    "dataQuality": "single_fallback",
+    "dataQualityLabel": "单源待复核",
+    "dataSource": "新浪LC2705",
+    "rolloverNotice": null,
+    "basisNote": "12-30 收盘（新浪LC2705 · ER=0.05 · ATR20=3232.0）",
+    "timeframes": {
+      "short": {
+        "dir": "watch",
+        "text": "⏸ 短期震荡"
+      },
+      "medium": {
+        "dir": "watch",
+        "text": "⏸ 震荡无势"
+      },
+      "long": {
+        "dir": "bear",
+        "text": "▼ 跌破MA60"
+      }
+    },
+    "mainSignal": "watch",
+    "mainLabel": "⏸ 观望",
+    "quickTip": "碳酸锂专属闸门：仅监控，不输出交易指令",
+    "actionSummary": "同合约双源未一致；现货/库存/产销基本面未核验或已过期；LC2705专属样本外校准未通过。阈值为保守工程假设，非验证过的盈利参数。",
+    "tradeParams": null,
+    "watchLines": {
+      "entry": "暂不入场（等数据核验、样本外校准及高波动风险检查通过）",
+      "stopLoss": "触发后按 2.5×ATR（≈8080点）设止损",
+      "takeProfit": "需满足盈亏比 R:R ≥ 1.8:1",
+      "channelBar": {
+        "low": 79700.0,
+        "high": 94180.0,
+        "curr": 85580.0,
+        "ma20": 86260.0
+      }
+    },
+    "watchReason": {
+      "whyNot": "同合约双源未一致；现货/库存/产销基本面未核验或已过期；LC2705专属样本外校准未通过。阈值为保守工程假设，非验证过的盈利参数。",
+      "trigger": "等数据核验、样本外校准及高波动风险检查通过"
+    },
+    "quantScores": [
+      {
+        "label": "动量效率 (20日 ER · 门槛0.4)",
+        "score": 62,
+        "note": "当前 ER=0.05，低于门槛，属震荡噪声"
+      },
+      {
+        "label": "均线结构 (MA10 / MA20 / MA60)",
+        "score": 47,
+        "note": "MA10=87,848 · MA20=86,264 · MA60=89,695"
+      },
+      {
+        "label": "波动率状态 (ATR20 / ATR60)",
+        "score": 40,
+        "note": "ATR20=3232.0（相对 60 日均波 0.70×）"
+      },
+      {
+        "label": "统计赔率 (R:R ≥ 1.8 门控)",
+        "score": 35,
+        "note": "未触发有效趋势或已由前置风控否决"
+      },
+      {
+        "label": "持仓量共振 (增仓共振(真趋势))",
+        "score": 80,
+        "note": "5日/20日持仓比 1.17（5日变动 +9.9%），增量资金进场与趋势共振，确认度高。"
+      },
+      {
+        "label": "期限结构 (数据缺省(中性))",
+        "score": 50,
+        "note": "未获取到有效远月次主力报价，期限结构因子自动中性降级。"
+      },
+      {
+        "label": "基本面量化 (未配置(中性))",
+        "score": 50,
+        "note": "未传入基本面台账，默认中性。"
+      }
+    ],
+    "factorSignals": {
+      "oi": {
+        "available": true,
+        "score": 80,
+        "oi_ratio": 1.167,
+        "oi_chg5_pct": 9.85,
+        "shrinking_veto": false,
+        "expanding_confirm": true,
+        "regime": "增仓共振(真趋势)",
+        "note": "5日/20日持仓比 1.17（5日变动 +9.9%），增量资金进场与趋势共振，确认度高。"
+      },
+      "term_structure": {
+        "available": false,
+        "score": 50,
+        "near_code": "LC2705",
+        "far_code": "",
+        "spread": null,
+        "roll_yield_pct": null,
+        "veto_dir": null,
+        "regime": "数据缺省(中性)",
+        "note": "未获取到有效远月次主力报价，期限结构因子自动中性降级。"
+      },
+      "fundamentals": {
+        "available": false,
+        "stale": false,
+        "raw_score": 0.0,
+        "effective_score": 0.0,
+        "score": 50,
+        "regime": "未配置(中性)",
+        "updated_at": "",
+        "summary": "未传入基本面台账，默认中性。"
+      }
+    },
+    "modelDiff": "v11.6 多因子量化+自动换月：初始化采用新浪LC2705已完成日K；等待下一次自动抓取的同合约多源校验。融合 LC2705 量价结构、持仓量共振、期限结构与基本面量化门控（2.5×ATR 吊灯止损 / R:R≥1.8）。 指定LC2705单合约，不与LC0主连混算、不自动换月；ER≥0.40、2.5×ATR为未校准保守初值，非盈利承诺。",
+    "facts": [
+      "2026-12-30 LC2705 最新收盘 85,580 元/吨（日涨跌 +1.42%，开 86,000 / 高 87,240 / 低 84,280）。",
+      "20 日通道 [79,700, 94,180]，当前位于 41% 分位，MA20=86,264，ATR20=3232.0。",
+      "数据质量校验：初始化采用新浪LC2705已完成日K；等待下一次自动抓取的同合约多源校验；合约乘数 1 单位/手。",
+      "碳酸锂专属波动：ATR20/价格=3.78%，ER20=0.046；1吨/手，最小变动20元/吨，一跳20元/手。涨跌幅为对昨收，并非交易所对昨结口径。",
+      "仅日盘、无夜盘；晨报沿用上一完整日盘，不能将夜间抓取时间当作新成交时间。跳空、连续封板和提保可能使止损无法按预设价成交。",
+      "库存须区分冶炼厂/下游/贸易环节与交易所仓单；仓单注销不等于实际消费，总库存下降也不自动代表电池级可交割货紧缺。",
+      "供给跟踪锂辉石进口与到岸成本、锂云母矿山环保/采矿政策、盐湖季节性产量、冶炼开工和检修；成本线不是硬底，停产传闻须核验。",
+      "需求区分磷酸铁锂/三元正极排产、动力/储能电芯、终端装机与出口；排产、出货和实际消耗不可等同。",
+      "LC2705对应2027年5月供需预期：检视节后复产、盐湖季节变化及订单兑现，不把当前淡旺季机械外推到五月。",
+      "基差使用同日同口径含税电池级现货减LC2705；工碳/电碳等级、品牌、交割新规须区分。月差只反映曲线，不能单独证明缺货或产能过剩。",
+      "风险预算建议上限0.5%权益；一手风险加手续费和滑点超预算则0手，不因保证金较低而加杠杆。20%保证金仅测算假设，实际保证金、手续费、涨跌停和限仓以最新公告/期货公司为准。"
+    ],
+    "sources": [
+      {
+        "name": "广期所碳酸锂合约规格（非当日行情）",
+        "url": "http://www.gfex.com.cn/gfex/tsl/sspz.shtml"
+      },
+      {
+        "name": "广期所碳酸锂业务细则（LC2610及以后交割规则须留意）",
+        "url": "http://www.gfex.com.cn/gfex/pzxz/202307/1691b8534c2a489ebc84dba2215ca3de.shtml"
+      },
+      {
+        "name": "东方财富LC2705行情",
+        "url": "https://quote.eastmoney.com/qihuo/lc2705.html"
+      }
+    ]
   }
 ];
 
-let SIGNAL_HISTORY = {"updated_at": "2026-12-18 20:56:00", "summary": {"total_records": 15, "directional_trades": 7, "watch_vetoes": 8, "closed_wins": 1, "closed_losses": 0, "closed_breakevens": 0, "win_rate_pct": 100.0, "avg_r": 1.17, "profit_factor": 1.17, "by_commodity": {"jm": {"total": 2, "open": 0, "closed": 0, "win_rate_pct": 0.0, "avg_r": 0.0, "missed_fills": 0, "profit_factor": 0.0, "expectancy_r": 0.0}, "rb": {"total": 2, "open": 1, "closed": 0, "win_rate_pct": 0.0, "avg_r": 0.0, "missed_fills": 0, "profit_factor": 0.0, "expectancy_r": 0.0}, "bu": {"total": 3, "open": 0, "closed": 0, "win_rate_pct": 0.0, "avg_r": 0.0, "missed_fills": 1, "profit_factor": 0.0, "expectancy_r": 0.0}, "p": {"total": 2, "open": 0, "closed": 0, "win_rate_pct": 0.0, "avg_r": 0.0, "missed_fills": 0, "profit_factor": 0.0, "expectancy_r": 0.0}, "lh": {"total": 4, "open": 1, "closed": 1, "win_rate_pct": 100.0, "avg_r": 1.17, "missed_fills": 2, "profit_factor": 1.17, "expectancy_r": 1.17}, "jd": {"total": 2, "open": 1, "closed": 0, "win_rate_pct": 0.0, "avg_r": 0.0, "missed_fills": 0, "profit_factor": 0.0, "expectancy_r": 0.0}}, "expectancy_r": 1.17, "missed_fills": 3, "fill_rate_pct": 25.0, "max_drawdown_r": 0.0, "max_consec_losses": 0, "current_loss_streak": 0}, "records": [{"date": "2026-12-18", "id": "rb", "contract": "RB2705", "signal": "bear", "label": "▼ 看空", "ref_price": 2947.0, "entry_mid": 2982.5, "stop": 3055.0, "tp1": 2845.0, "outcome": "open", "r_multiple": null, "note": "增仓6.68万手放量跌破2,980收2,947，挂反抽2,970–2,995轻空", "entry_low": 2970.0, "entry_high": 2995.0, "entry_touched": false}, {"date": "2026-12-18", "id": "lh", "contract": "LH2703", "signal": "bear", "label": "▼ 看空", "ref_price": 8655.0, "entry_mid": 8790.0, "stop": 8990.0, "tp1": 8410.0, "outcome": "open", "r_multiple": null, "note": "主力空增收8,655(-1.14%)，深贴水1,095元禁追低，挂反抽8,760–8,820半仓空", "entry_low": 8760.0, "entry_high": 8820.0, "entry_touched": false}, {"date": "2026-12-18", "id": "jd", "contract": "JD2706", "signal": "bear", "label": "▼ 看空", "ref_price": 2799.0, "entry_mid": 2839.0, "stop": 2915.0, "tp1": 2695.0, "outcome": "open", "r_multiple": null, "note": "跌破2,800收2,799(-0.85%)，挂反抽2,828–2,850轻空", "entry_low": 2828.0, "entry_high": 2850.0, "entry_touched": false}, {"date": "2026-12-18", "id": "jm", "contract": "JM2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 1362.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "收跌2.61%但现货升水238元深贴水，多空对撞观望"}, {"date": "2026-12-18", "id": "bu", "contract": "BU2703", "signal": "watch", "label": "⏸ 观望", "ref_price": 4185.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "霍尔木兹油轮遇袭推升SC原油+3.52%，原油脉冲硬否决观望"}, {"date": "2026-12-18", "id": "p", "contract": "P2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 9150.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "期货升水现货750元且主力空增，高升水禁追多观望"}, {"date": "2026-12-07", "id": "lh", "contract": "LH2703", "signal": "bear", "label": "▼ 看空", "ref_price": 9035.0, "entry_mid": 9195.0, "stop": 9420.0, "tp1": 8780.0, "outcome": "missed_fill", "r_multiple": null, "note": "12-18 已跌至 8,655（击穿 8,780 目标，方向完全正确，但未反抽至 9,160 挂单区，按纪律未追空）", "entry_low": 9160.0, "entry_high": 9230.0, "entry_touched": false}, {"date": "2026-12-07", "id": "bu", "contract": "BU2703", "signal": "bear", "label": "▼ 看空", "ref_price": 4233.0, "entry_mid": 4285.0, "stop": 4385.0, "tp1": 4100.0, "outcome": "missed_fill", "r_multiple": null, "note": "12-15 最低下探 3,807 方向正确，但 12-16~18 受中东油船遇袭脉冲反抽至 4,185，现转原油脉冲观望", "entry_low": 4270.0, "entry_high": 4300.0, "entry_touched": false}, {"date": "2026-12-04", "id": "lh", "contract": "LH2703", "signal": "bear", "label": "▼ 看空", "ref_price": 9220.0, "entry_mid": 9385.0, "stop": 9620.0, "tp1": 8950.0, "outcome": "missed_fill", "r_multiple": null, "note": "12-07 低开 9,130 下探 9,030（方向正确但未反抽至 9,340 挂单区，按纪律未追空）", "entry_low": 9340.0, "entry_high": 9430.0, "entry_touched": false}, {"date": "2026-12-01", "id": "lh", "contract": "LH2703", "signal": "bear", "label": "▼ 看空", "ref_price": 9560.0, "entry_mid": 9560.0, "stop": 9850.0, "tp1": 9100.0, "outcome": "dir_correct", "r_multiple": 1.17, "note": "12-04跌至9,220（-340点）方向正确；注：v2.1曾误锚现货价，v2.2已修正"}, {"date": "2026-12-01", "id": "bu", "contract": "BU2701", "signal": "watch", "label": "⏸ 观望", "ref_price": 4442.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "原油+3.59%脉冲期一票否决做空，12-04回落至4,370，避险有效"}, {"date": "2026-12-01", "id": "jd", "contract": "JD2706", "signal": "watch", "label": "⏸ 观望", "ref_price": 2805.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "大跌动量中拒绝左侧接飞刀，12-03企稳2,833，风控有效"}, {"date": "2026-12-01", "id": "jm", "contract": "JM2701", "signal": "watch", "label": "⏸ 观望", "ref_price": 1532.5, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "动量冲突观望，12-04回落至1,499.5，成功避开追多被套"}, {"date": "2026-12-01", "id": "rb", "contract": "RB2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 3078.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "低波压缩观望，12-04收3,043窄幅磨底，避免手续费磨损"}, {"date": "2026-12-01", "id": "p", "contract": "P2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 8482.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "被动跟涨过滤，周中反弹后12-04回吐-1.70%，避开洗盘"}]};
+let SIGNAL_HISTORY = {"updated_at": "2026-12-31T10:27:13.231379+08:00", "summary": {"total_records": 40, "directional_trades": 14, "watch_vetoes": 26, "closed_wins": 2, "closed_losses": 0, "closed_breakevens": 0, "win_rate_pct": 100.0, "avg_r": 1.53, "expectancy_r": 1.53, "profit_factor": 3.07, "missed_fills": 3, "fill_rate_pct": 40.0, "max_drawdown_r": 0.0, "max_consec_losses": 0, "current_loss_streak": 0, "by_commodity": {"jm": {"total": 6, "open": 0, "closed": 0, "missed_fills": 0, "win_rate_pct": 0.0, "avg_r": 0.0, "profit_factor": 0.0, "expectancy_r": 0.0}, "rb": {"total": 6, "open": 4, "closed": 0, "missed_fills": 0, "win_rate_pct": 0.0, "avg_r": 0.0, "profit_factor": 0.0, "expectancy_r": 0.0}, "bu": {"total": 7, "open": 0, "closed": 0, "missed_fills": 1, "win_rate_pct": 0.0, "avg_r": 0.0, "profit_factor": 0.0, "expectancy_r": 0.0}, "p": {"total": 6, "open": 0, "closed": 0, "missed_fills": 0, "win_rate_pct": 0.0, "avg_r": 0.0, "profit_factor": 0.0, "expectancy_r": 0.0}, "lh": {"total": 8, "open": 4, "closed": 2, "missed_fills": 2, "win_rate_pct": 100.0, "avg_r": 1.53, "profit_factor": 3.07, "expectancy_r": 1.53}, "jd": {"total": 6, "open": 1, "closed": 0, "missed_fills": 0, "win_rate_pct": 0.0, "avg_r": 0.0, "profit_factor": 0.0, "expectancy_r": 0.0}, "lc": {"total": 1, "open": 0, "closed": 0, "missed_fills": 0, "win_rate_pct": 0.0, "avg_r": 0.0, "profit_factor": 0.0, "expectancy_r": 0.0}}}, "records": [{"date": "2026-12-30", "id": "lc", "contract": "LC2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 85580.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "碳酸锂专属闸门：仅监控，不输出交易指令"}, {"date": "2026-12-30", "id": "jd", "contract": "JD2706", "signal": "watch", "label": "⏸ 观望", "ref_price": 2715.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.30），暂不入场"}, {"date": "2026-12-30", "id": "lh", "contract": "LH2703", "signal": "bear", "label": "▼ 看空", "ref_price": 8425.0, "entry_low": 8565.0, "entry_high": 8655.0, "entry_mid": 8610.0, "entry_touched": false, "stop": 8825.0, "tp1": 8075.0, "outcome": "open", "r_multiple": null, "note": "趋势偏空（R:R 2.5:1），等反抽入手区轻空"}, {"date": "2026-12-30", "id": "p", "contract": "P2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 9437.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "原油急跌冲击，暂禁逆势做多"}, {"date": "2026-12-30", "id": "bu", "contract": "BU2706", "signal": "watch", "label": "⏸ 观望", "ref_price": 3942.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.21），暂不入场"}, {"date": "2026-12-30", "id": "rb", "contract": "RB2705", "signal": "bear", "label": "▼ 看空", "ref_price": 2934.0, "entry_low": 2947.0, "entry_high": 2960.0, "entry_mid": 2953.5, "entry_touched": false, "stop": 2985.0, "tp1": 2874.0, "outcome": "open", "r_multiple": null, "note": "趋势偏空（R:R 2.5:1），等反抽入手区轻空"}, {"date": "2026-12-30", "id": "jm", "contract": "JM2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 1389.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.01），暂不入场"}, {"date": "2026-12-29", "id": "jd", "contract": "JD2706", "signal": "watch", "label": "⏸ 观望", "ref_price": 2725.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.25），暂不入场"}, {"date": "2026-12-29", "id": "lh", "contract": "LH2703", "signal": "bear", "label": "▼ 看空", "ref_price": 8515.0, "entry_low": 8600.0, "entry_high": 8690.0, "entry_mid": 8645.0, "entry_touched": false, "stop": 8860.0, "tp1": 8105.0, "outcome": "open", "r_multiple": null, "note": "趋势偏空（R:R 2.5:1），等反抽入手区轻空", "mtm_r": 1.02}, {"date": "2026-12-29", "id": "p", "contract": "P2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 9390.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.28），暂不入场"}, {"date": "2026-12-29", "id": "bu", "contract": "BU2706", "signal": "watch", "label": "⏸ 观望", "ref_price": 4043.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.01），暂不入场"}, {"date": "2026-12-29", "id": "rb", "contract": "RB2705", "signal": "bear", "label": "▼ 看空", "ref_price": 2940.0, "entry_low": 2950.0, "entry_high": 2963.0, "entry_mid": 2956.5, "entry_touched": false, "stop": 2988.0, "tp1": 2878.0, "outcome": "open", "r_multiple": null, "note": "趋势偏空（R:R 2.5:1），等反抽入手区轻空", "mtm_r": 0.71}, {"date": "2026-12-29", "id": "jm", "contract": "JM2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 1350.5, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.08），暂不入场"}, {"date": "2026-12-28", "id": "jd", "contract": "JD2706", "signal": "watch", "label": "⏸ 观望", "ref_price": 2728.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.29），暂不入场"}, {"date": "2026-12-28", "id": "lh", "contract": "LH2703", "signal": "bear", "label": "▼ 看空", "ref_price": 8410.0, "entry_low": 8465.0, "entry_high": 8575.0, "entry_mid": 8520.0, "entry_touched": true, "stop": 8740.0, "tp1": 7970.0, "outcome": "open", "r_multiple": null, "note": "趋势偏空（R:R 2.5:1），等反抽入手区轻空", "touched_date": "2026-12-29", "mtm_r": 0.43}, {"date": "2026-12-28", "id": "p", "contract": "P2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 9343.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.22），暂不入场"}, {"date": "2026-12-28", "id": "bu", "contract": "BU2706", "signal": "watch", "label": "⏸ 观望", "ref_price": 3999.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.05），暂不入场"}, {"date": "2026-12-28", "id": "rb", "contract": "RB2705", "signal": "bear", "label": "▼ 看空", "ref_price": 2955.0, "entry_low": 2955.0, "entry_high": 2963.0, "entry_mid": 2959.0, "entry_touched": true, "stop": 2990.0, "tp1": 2881.0, "outcome": "open", "r_multiple": null, "note": "趋势偏空（R:R 2.5:1），等反抽入手区轻空", "touched_date": "2026-12-29", "mtm_r": 0.81}, {"date": "2026-12-28", "id": "jm", "contract": "JM2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 1350.5, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.05），暂不入场"}, {"date": "2026-12-25", "id": "jd", "contract": "JD2706", "signal": "watch", "label": "⏸ 观望", "ref_price": 2767.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.22），暂不入场"}, {"date": "2026-12-25", "id": "lh", "contract": "LH2703", "signal": "bear", "label": "▼ 看空", "ref_price": 8535.0, "entry_low": 8695.0, "entry_high": 8790.0, "entry_mid": 8742.5, "entry_touched": false, "stop": 8965.0, "tp1": 8180.0, "outcome": "open", "r_multiple": null, "note": "趋势偏空（R:R 2.5:1），等反抽入手区轻空", "breakeven_armed": true, "mtm_r": 1.43}, {"date": "2026-12-25", "id": "p", "contract": "P2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 9350.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.19），暂不入场"}, {"date": "2026-12-25", "id": "bu", "contract": "BU2706", "signal": "watch", "label": "⏸ 观望", "ref_price": 3953.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.06），暂不入场"}, {"date": "2026-12-25", "id": "rb", "contract": "RB2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 2973.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.26），暂不入场"}, {"date": "2026-12-25", "id": "jm", "contract": "JM2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 1387.0, "entry_low": null, "entry_high": null, "entry_mid": null, "entry_touched": null, "stop": null, "tp1": null, "outcome": "watch", "r_multiple": null, "note": "震荡无趋势（ER=0.12），暂不入场"}, {"date": "2026-12-18", "id": "rb", "contract": "RB2705", "signal": "bear", "label": "▼ 看空", "ref_price": 2947.0, "entry_mid": 2982.5, "stop": 3055.0, "tp1": 2845.0, "outcome": "open", "r_multiple": null, "note": "增仓6.68万手放量跌破2,980收2,947，挂反抽2,970–2,995轻空", "entry_low": 2970.0, "entry_high": 2995.0, "entry_touched": true, "touched_date": "2026-12-25", "mtm_r": 0.67}, {"date": "2026-12-18", "id": "lh", "contract": "LH2703", "signal": "bear", "label": "▼ 看空", "ref_price": 8655.0, "entry_mid": 8790.0, "stop": 8990.0, "tp1": 8410.0, "outcome": "hit_tp", "r_multiple": 1.9, "note": "2026-12-28 触及第一止盈目标 8410.0（+1.9R）", "entry_low": 8760.0, "entry_high": 8820.0, "entry_touched": false, "breakeven_armed": true, "mtm_r": 1.27}, {"date": "2026-12-18", "id": "jd", "contract": "JD2706", "signal": "bear", "label": "▼ 看空", "ref_price": 2799.0, "entry_mid": 2839.0, "stop": 2915.0, "tp1": 2695.0, "outcome": "open", "r_multiple": null, "note": "跌破2,800收2,799(-0.85%)，挂反抽2,828–2,850轻空", "entry_low": 2828.0, "entry_high": 2850.0, "entry_touched": false, "mtm_r": 1.63, "breakeven_armed": true}, {"date": "2026-12-18", "id": "jm", "contract": "JM2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 1362.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "收跌2.61%但现货升水238元深贴水，多空对撞观望"}, {"date": "2026-12-18", "id": "bu", "contract": "BU2703", "signal": "watch", "label": "⏸ 观望", "ref_price": 4185.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "霍尔木兹油轮遇袭推升SC原油+3.52%，原油脉冲硬否决观望"}, {"date": "2026-12-18", "id": "p", "contract": "P2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 9150.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "期货升水现货750元且主力空增，高升水禁追多观望"}, {"date": "2026-12-07", "id": "lh", "contract": "LH2703", "signal": "bear", "label": "▼ 看空", "ref_price": 9035.0, "entry_mid": 9195.0, "stop": 9420.0, "tp1": 8780.0, "outcome": "missed_fill", "r_multiple": null, "note": "12-18 已跌至 8,655（击穿 8,780 目标，方向完全正确，但未反抽至 9,160 挂单区，按纪律未追空）", "entry_low": 9160.0, "entry_high": 9230.0, "entry_touched": false}, {"date": "2026-12-07", "id": "bu", "contract": "BU2703", "signal": "bear", "label": "▼ 看空", "ref_price": 4233.0, "entry_mid": 4285.0, "stop": 4385.0, "tp1": 4100.0, "outcome": "missed_fill", "r_multiple": null, "note": "12-15 最低下探 3,807 方向正确，但 12-16~18 受中东油船遇袭脉冲反抽至 4,185，现转原油脉冲观望", "entry_low": 4270.0, "entry_high": 4300.0, "entry_touched": false}, {"date": "2026-12-04", "id": "lh", "contract": "LH2703", "signal": "bear", "label": "▼ 看空", "ref_price": 9220.0, "entry_mid": 9385.0, "stop": 9620.0, "tp1": 8950.0, "outcome": "missed_fill", "r_multiple": null, "note": "12-07 低开 9,130 下探 9,030（方向正确但未反抽至 9,340 挂单区，按纪律未追空）", "entry_low": 9340.0, "entry_high": 9430.0, "entry_touched": false}, {"date": "2026-12-01", "id": "lh", "contract": "LH2703", "signal": "bear", "label": "▼ 看空", "ref_price": 9560.0, "entry_mid": 9560.0, "stop": 9850.0, "tp1": 9100.0, "outcome": "dir_correct", "r_multiple": 1.17, "note": "12-04跌至9,220（-340点）方向正确；注：v2.1曾误锚现货价，v2.2已修正"}, {"date": "2026-12-01", "id": "bu", "contract": "BU2701", "signal": "watch", "label": "⏸ 观望", "ref_price": 4442.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "原油+3.59%脉冲期一票否决做空，12-04回落至4,370，避险有效"}, {"date": "2026-12-01", "id": "jd", "contract": "JD2706", "signal": "watch", "label": "⏸ 观望", "ref_price": 2805.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "大跌动量中拒绝左侧接飞刀，12-03企稳2,833，风控有效"}, {"date": "2026-12-01", "id": "jm", "contract": "JM2701", "signal": "watch", "label": "⏸ 观望", "ref_price": 1532.5, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "动量冲突观望，12-04回落至1,499.5，成功避开追多被套"}, {"date": "2026-12-01", "id": "rb", "contract": "RB2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 3078.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "低波压缩观望，12-04收3,043窄幅磨底，避免手续费磨损"}, {"date": "2026-12-01", "id": "p", "contract": "P2705", "signal": "watch", "label": "⏸ 观望", "ref_price": 8482.0, "entry_mid": null, "stop": null, "tp1": null, "outcome": "veto_ok", "r_multiple": null, "note": "被动跟涨过滤，周中反弹后12-04回吐-1.70%，避开洗盘"}]};
 let EVENTS_PAYLOAD = {"week_label": "2026-12-07（周一）— 12-13（周日）", "updated_at": "2026-12-06 20:07:00", "events": [{"id": "ev_fomc", "title": "美联储 12 月 FOMC 利率决议 & SEP 点阵图", "timeISO": "2026-12-10T03:00:00+08:00", "timeDisplay": "12月10日（周四）03:00", "impact": "high", "impactLabel": "🔴 高危冲击", "sector": "macro", "affected": [{"id": "bu", "label": "沥青 BU"}, {"id": "p", "label": "棕榈油 P"}, {"id": "jm", "label": "焦煤 JM"}, {"id": "rb", "label": "螺纹 RB"}], "bullScenario": "12-04 美国非农爆冷减少 6,000 人后，若本次仅加息 25bp（甚至意外暂停）且点阵图下修 2027 年利率终点，美元自 105 高位回落，将系统性提振原油与大宗商品风险偏好，利多能化与油脂反弹。", "bearScenario": "若美联储仍强调通胀黏性、坚持加息 25bp 且释放明年继续紧缩的鹰派点阵图，实际利率上行将压制全球工业品与原油需求预期，加速沥青与黑色系承压下行。", "riskAction": "决议公布处于国内夜盘停盘与次日早盘之间（03:00），周三夜盘收盘前严禁重仓隔夜，防止周四 09:00 开盘跳空穿透吊灯止损。", "sourceTitle": "搜狐/证券时报：FOMC 12月8–9日会议日程与加息预期", "sourceUrl": "https://m.sohu.com/a/1109639788_115433?scm=10001.325_13-325_13.0.0-0-0-0-0.5_1334"}, {"id": "ev_mpob", "title": "MPOB 马来西亚 11 月棕榈油供需报告", "timeISO": "2026-12-10T12:30:00+08:00", "timeDisplay": "12月10日（周四）12:30", "impact": "high", "impactLabel": "🔴 高危冲击", "sector": "oils", "affected": [{"id": "p", "label": "棕榈油 P"}], "bullScenario": "若 11 月马棕产量降幅超预期、期末库存显著低于市场预估，BMD 放量上破将直接结束连棕近期的双向洗盘，触发 P2705 右侧多头突破。", "bearScenario": "11 月 1–25 日马棕出口已环比下降 4%；若报告兑现“出口疲软 + 库存继续累升”，将与国内高库存形成共振，驱动 P2705 向下跌破 20 日通道。", "riskAction": "报告在午间休盘时公布，下午 13:30 开盘极易瞬间跳空 1.5%–3%；建议报告前维持空仓观望，等下午盘消化 30 分钟后再看 ER 与 R:R 是否达标。", "sourceTitle": "华鑫期货农产品周报：12月8–9日当周 MPOB 与 USDA 报告窗口", "sourceUrl": "https://www.shhxqh.com/home/uploadfile/2026/1202/%E3%80%90%E9%91%AB%E6%9C%9F%E6%B1%87%E3%80%91%E5%86%9C%E4%BA%A7%E5%93%81%E5%91%A8%E6%8A%A51129.pdf"}, {"id": "ev_cewc", "title": "12 月中央政治局会议 & 中央经济工作会议窗口", "timeISO": "2026-12-11T18:00:00+08:00", "timeDisplay": "12月8日—12日（待通稿）", "impact": "high", "impactLabel": "🔴 高危冲击", "sector": "black", "affected": [{"id": "rb", "label": "螺纹 RB"}, {"id": "jm", "label": "焦煤 JM"}, {"id": "bu", "label": "沥青 BU"}], "bullScenario": "若会议通稿释放超预期的 2027 年财政赤字率、基建专项债或地产收储增量表态，低波动挤压已久的螺纹（3,043）与焦煤 JM2705（1,377.0）极易放量向上突破通道。", "bearScenario": "若政策定调偏向“温和托底、防风险优先”而未超市场预期，黑色系将迅速回归“日均铁水 225.18 万吨 + 淡季弱需求”的现实逻辑，利空兑现回落。", "riskAction": "政策通稿发布时间不固定，易在盘中或盘后引发剧烈情绪脉冲；建议等待通稿落地且日线收盘有效突破通道边界后再跟进，严禁提前猜方向重仓赌会议。", "sourceTitle": "新浪财经：12月政治局会议与中央经济工作会议窗口分析", "sourceUrl": "https://www.xincai.com/article/nkatexh7005959"}, {"id": "ev_usda", "title": "USDA 12 月全球农产品供需报告（WASDE）", "timeISO": "2026-12-10T01:00:00+08:00", "timeDisplay": "12月10日（周四）01:00", "impact": "medium", "impactLabel": "🟠 中高影响", "sector": "oils", "affected": [{"id": "p", "label": "棕榈油 P"}, {"id": "lh", "label": "生猪 LH"}, {"id": "jd", "label": "鸡蛋 JD"}], "bullScenario": "若 USDA 下调南美大豆产量预期或调增美豆出口与生柴压榨需求，CBOT 豆系走强将从油脂替代与饲料成本两端提振棕榈油，并封杀生猪/鸡蛋远月下跌空间。", "bearScenario": "若全球大豆期末库存继续上调、南美丰产预期强化，豆油与豆粕双弱将削弱油脂估值并下移畜禽养殖饲料成本中枢，强化生猪空头趋势。", "riskAction": "与美联储决议同夜公布，油脂板块叠加隔夜双重事件风险，严禁在周三夜盘提前博弈。", "sourceTitle": "华鑫期货农产品周报：USDA 12月供需报告日程", "sourceUrl": "https://www.shhxqh.com/home/uploadfile/2026/1202/%E3%80%90%E9%91%AB%E6%9C%9F%E6%B1%87%E3%80%91%E5%86%9C%E4%BA%A7%E5%93%81%E5%91%A8%E6%8A%A51129.pdf"}, {"id": "ev_cpi", "title": "中国 11 月 CPI / PPI 通胀数据（国家统计局）", "timeISO": "2026-12-09T09:30:00+08:00", "timeDisplay": "12月9日（周三）09:30", "impact": "medium", "impactLabel": "🟠 中高影响", "sector": "macro", "affected": [{"id": "lh", "label": "生猪 LH"}, {"id": "jd", "label": "鸡蛋 JD"}, {"id": "rb", "label": "螺纹 RB"}, {"id": "jm", "label": "焦煤 JM"}], "bullScenario": "若 PPI 同比降幅显著收窄或 CPI 食品分项企稳回升，显示内需边际修复，有助于提振黑色系估值及鸡蛋春节备货预期。", "bearScenario": "若 PPI 继续下探且猪肉分项环比偏弱，将强化市场对淡季通缩与猪价承压的定价，配合 LH2703 延续空头结构。", "riskAction": "09:30 盘中公布，短线易造成 15 分钟内冲高回落假动作，量化系统仅以 15:00 收盘 K 线为准，不追盘中脉冲。", "sourceTitle": "国家统计局：2026年12月数据发布日程", "sourceUrl": "https://data.stats.gov.cn/"}, {"id": "ev_eia", "title": "美国 EIA 周度原油库存 & 产量报告", "timeISO": "2026-12-09T23:30:00+08:00", "timeDisplay": "12月9日（周三）23:30", "impact": "medium", "impactLabel": "🟠 中高影响", "sector": "oils", "affected": [{"id": "bu", "label": "沥青 BU"}, {"id": "p", "label": "棕榈油 P"}], "bullScenario": "若 EIA 原油商业库存意外大幅去库，原油 SC 自 600.6 反弹将重新触发本系统的「原油脉冲否决」，打断沥青的做空节奏。", "bearScenario": "若美油产量维持高位叠加商业库存继续累库，将强化 2027 年原油过剩预期，带动 SC 跌破 600 关口并打开沥青 BU2701 下行空间。", "riskAction": "沥青空单预案必须严格联动原油 SC 3 日动量，若 EIA 引发 SC 单日暴涨 >2.5%，自动暂停沥青新空单。", "sourceTitle": "东方财富国内期货收评：原油库存与国际油价走势", "sourceUrl": "https://futures.eastmoney.com/a/cqspl.html"}, {"id": "ev_mysteel", "title": "Mysteel 247 家钢厂周度铁水产量 & 螺纹产存", "timeISO": "2026-12-10T14:00:00+08:00", "timeDisplay": "12月10日（周四）14:00", "impact": "medium", "impactLabel": "🟠 中高影响", "sector": "black", "affected": [{"id": "jm", "label": "焦煤 JM"}, {"id": "rb", "label": "螺纹 RB"}], "bullScenario": "若日均铁水企稳回升（守住 225 万吨上方）且螺纹社库继续超季节性去化，将强化原料冬储补库预期，支撑焦煤 JM2705 1,360 一线企稳反抽。", "bearScenario": "上期日均铁水已降至 225.18 万吨（盈利率仅 9.52%）；若本期正式跌破 225 万吨关口且螺纹厂库继续累积，焦煤将触发负反馈顺势转空。", "riskAction": "225 万吨是本系统设定的焦煤核心需求门槛，周四 14:00 数据落地后结合收盘是否有效破位决定是否激活空单。", "sourceTitle": "东方财富午盘播报：Mysteel 247家钢厂铁水 225.18 万吨监测", "sourceUrl": "https://wap.eastmoney.com/a/202612043947524351.html"}]};
 let state = { themeMode: 'auto', activeId: null, backtest: null, filterMode: 'all', eventFilter: 'all', equityWan: 40, riskPct: 1.0, marginMult: 1.25 };
 
@@ -1826,7 +1985,8 @@ function renderPortfolioRisk() {
   const sectors = [
     { name: '黑色系(焦煤/螺纹)', ids: ['jm', 'rb'] },
     { name: '原油联动(沥青/棕榈)', ids: ['bu', 'p'] },
-    { name: '农畜系(生猪/鸡蛋)', ids: ['lh', 'jd'] }
+    { name: '农畜系(生猪/鸡蛋)', ids: ['lh', 'jd'] },
+    { name: '新能源材料(碳酸锂)', ids: ['lc'] }
   ];
   const alerts = [];
   sectors.forEach(s => {
@@ -2434,6 +2594,7 @@ function renderEventFilters() {
     { key: 'high', label: '🔴 高危冲击' },
     { key: 'black', label: '黑色系' },
     { key: 'oils', label: '能化·油脂' },
+    { key: 'lithium', label: '新能源·碳酸锂' },
     { key: 'macro', label: '宏观全品种' }
   ];
   bar.innerHTML = opts.map(o => `<button type="button" data-ev-filter="${o.key}" class="filter-chip ${state.eventFilter === o.key ? 'active' : ''}">${o.label}</button>`).join('');
@@ -2488,6 +2649,7 @@ function renderEvents() {
     if (state.eventFilter === 'high') return ev.impact === 'high';
     if (state.eventFilter === 'black') return ev.sector === 'black' || ev.affected.some(a => a.id === 'jm' || a.id === 'rb');
     if (state.eventFilter === 'oils') return ev.sector === 'oils' || ev.affected.some(a => a.id === 'bu' || a.id === 'p');
+    if (state.eventFilter === 'lithium') return ev.affected.some(a => a.id === 'lc');
     if (state.eventFilter === 'macro') return ev.sector === 'macro';
     return true;
   });
