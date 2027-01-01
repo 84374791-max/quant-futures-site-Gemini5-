@@ -1,6 +1,6 @@
 {
-  "week_label": "2026-12-07（周一）— 12-13（周日）",
-  "updated_at": "2026-12-05 08:35:00",
+  "week_label": "2027-01 全月重点宏观与产业事件日历",
+  "updated_at": "2027-01-01 20:00:00",
   "events": [
     {
       "id": "ev_cpi",
@@ -196,10 +196,180 @@
       "sourceTitle": "新浪财经：12月政治局会议与中央经济工作会议窗口分析",
       "sourceUrl": "https://www.xincai.com/article/nkatexh7005959",
       "archived": true
+    },
+    {
+      "id": "ev_202701_eia_w1",
+      "title": "美国 EIA 周度原油库存 & 产量报告（2027年1月首周）",
+      "timeISO": "2027-01-06T23:30:00+08:00",
+      "timeDisplay": "1月6日（周三）23:30",
+      "impact": "medium",
+      "impactLabel": "🟠 中高影响",
+      "sector": "oils",
+      "affected": [
+        {
+          "id": "bu",
+          "label": "沥青 BU"
+        },
+        {
+          "id": "p",
+          "label": "棕榈油 P"
+        }
+      ],
+      "bullScenario": "若美国商业原油库存由累库转为大幅去库，SC2703 延续强势将巩固沥青 BU2706 节后回踩 4,060–4,100 企稳后的多头结构，并提振棕榈油生柴估值。",
+      "bearScenario": "若 EIA 原油库存再度大幅累库引发 SC 单日急挫，v12.0 原油方向性门控将拦截 BU/P 逆势多单，防止成本端快速回吐。",
+      "riskAction": "事件前 24h 内控制能化/油脂新开仓位至半仓，若 SC 触发单日脉冲波动则严格执行方向性门控。",
+      "sourceTitle": "美国能源信息署（EIA）周度石油状况报告日程",
+      "sourceUrl": "https://www.eia.gov/petroleum/supply/weekly/",
+      "archived": false
+    },
+    {
+      "id": "ev_202701_cpi",
+      "title": "中国 2026 年 12 月 CPI / PPI 通胀数据（国家统计局）",
+      "timeISO": "2027-01-09T09:30:00+08:00",
+      "timeDisplay": "1月9日（周六）09:30",
+      "impact": "medium",
+      "impactLabel": "🟠 中高影响",
+      "sector": "macro",
+      "affected": [
+        {
+          "id": "lh",
+          "label": "生猪 LH"
+        },
+        {
+          "id": "jd",
+          "label": "鸡蛋 JD"
+        },
+        {
+          "id": "rb",
+          "label": "螺纹 RB"
+        },
+        {
+          "id": "jm",
+          "label": "焦煤 JM"
+        }
+      ],
+      "bullScenario": "若 PPI 同比降幅收窄且食品分项企稳，有助于提振黑色系预期及春节前农畜备货情绪。",
+      "bearScenario": "若猪肉分项拖累 CPI 偏弱且 PPI 承压，将强化市场对近月生猪及淡季成材的偏空定价。",
+      "riskAction": "周六公布，重点防范 1 月 11 日（周一）09:00 开盘跳空，单日跳空超 2.5×ATR 自动熔断观望。",
+      "sourceTitle": "国家统计局：2027年主要统计信息发布日程表",
+      "sourceUrl": "https://www.stats.gov.cn/zs/tjws/zytjzbqs/",
+      "archived": false
+    },
+    {
+      "id": "ev_202701_mpob",
+      "title": "马来西亚棕榈油局（MPOB）2026年12月供需月报",
+      "timeISO": "2027-01-11T12:30:00+08:00",
+      "timeDisplay": "1月11日（周一）12:30",
+      "impact": "high",
+      "impactLabel": "🔴 高影响",
+      "sector": "oils",
+      "affected": [
+        {
+          "id": "p",
+          "label": "棕榈油 P"
+        }
+      ],
+      "bullScenario": "若 12 月马棕产量降幅超预期、期末库存回落，配合 1 月出口关税下调至 9.5%，将推动 P2705 沿 v12.0 波段多头结构冲击 9,926 / 10,160。",
+      "bearScenario": "若 MPOB 库存高于市场预期且出口不及预期，国内 P2705 高升水现货（+771）将面临快速回调测试 9,340 止损位。",
+      "riskAction": "1 月 11 日午间 12:30 发布，13:30 下午盘易剧烈跳空；事件前 24h 内 P2705 仓位强制控制在 ≤0.5% 权益。",
+      "sourceTitle": "Palm Oil Market Calendar — MPOB 月度报告发布日程",
+      "sourceUrl": "https://palmoileconomics.com/data/calendar",
+      "archived": false
+    },
+    {
+      "id": "ev_202701_usda",
+      "title": "美国农业部（USDA）1 月 WASDE 供需月报 & 季度库存",
+      "timeISO": "2027-01-13T01:00:00+08:00",
+      "timeDisplay": "1月13日（周三）01:00",
+      "impact": "high",
+      "impactLabel": "🔴 高影响",
+      "sector": "oils",
+      "affected": [
+        {
+          "id": "p",
+          "label": "棕榈油 P"
+        },
+        {
+          "id": "lh",
+          "label": "生猪 LH"
+        },
+        {
+          "id": "jd",
+          "label": "鸡蛋 JD"
+        }
+      ],
+      "bullScenario": "若美豆/玉米产量或期末库存下修推升外盘油脂油料与饲料成本，将同步利多棕榈油并抬升生猪/鸡蛋成本底。",
+      "bearScenario": "若南美丰产预期叠加美豆库存上调压制美豆油，将拖累连盘棕榈油并削弱养殖饲料成本支撑。",
+      "riskAction": "北京时间周三凌晨 01:00 公布，周三早盘谨防油脂与农畜跳空，事件窗口内不追开重仓。",
+      "sourceTitle": "USDA Report Calendar: January 12, 2027 WASDE",
+      "sourceUrl": "https://agsist.com/usda-calendar",
+      "archived": false
+    },
+    {
+      "id": "ev_202701_gdp",
+      "title": "中国 2026 年 Q4 及全年 GDP / 固投 / 工业生产数据",
+      "timeISO": "2027-01-18T10:00:00+08:00",
+      "timeDisplay": "1月18日（周一）10:00",
+      "impact": "high",
+      "impactLabel": "🔴 高影响",
+      "sector": "macro",
+      "affected": [
+        {
+          "id": "rb",
+          "label": "螺纹 RB"
+        },
+        {
+          "id": "jm",
+          "label": "焦煤 JM"
+        },
+        {
+          "id": "bu",
+          "label": "沥青 BU"
+        }
+      ],
+      "bullScenario": "若全年 GDP、基建与地产投资边际改善超预期，将激发黑色系冬储补库预期，推动 JM2705 突破 1,438 并扭转 RB2705 弱势。",
+      "bearScenario": "若地产新开工与固投数据延续疲弱，将强化螺纹钢空头逻辑，推动 RB2705 下探 2,840 / 2,790 目标带。",
+      "riskAction": "盘中 10:00 发布，黑色系与沥青在 24h 事件窗口内单笔风险减半至 ≤0.5% 权益，等待收盘确认。",
+      "sourceTitle": "东方财富网：2026年GDP将于2027年1月18日10时公布",
+      "sourceUrl": "https://finance.eastmoney.com/a/202612283965429853.html",
+      "archived": false
+    },
+    {
+      "id": "ev_202701_fomc",
+      "title": "美联储 2027 年 1 月 FOMC 利率决议与新闻发布会",
+      "timeISO": "2027-01-28T03:00:00+08:00",
+      "timeDisplay": "1月28日（周四）03:00",
+      "impact": "high",
+      "impactLabel": "🔴 高影响",
+      "sector": "macro",
+      "affected": [
+        {
+          "id": "bu",
+          "label": "沥青 BU"
+        },
+        {
+          "id": "p",
+          "label": "棕榈油 P"
+        },
+        {
+          "id": "rb",
+          "label": "螺纹 RB"
+        },
+        {
+          "id": "jm",
+          "label": "焦煤 JM"
+        }
+      ],
+      "bullScenario": "若美联储在连续加息后释放暂停紧缩或偏鸽指引，美元回落将全面提振国际原油与大宗商品风险偏好。",
+      "bearScenario": "若美联储维持鹰派立场甚至暗示继续加息，将压制原油及工业品估值，放大春节前避险减仓波动。",
+      "riskAction": "北京时间周四凌晨 03:00 公布且临近 2027 年春节（2 月 5 日休市），严禁隔夜重仓赌决议。",
+      "sourceTitle": "汇通网：美联储 2027 年 FOMC 议息会议时间表",
+      "sourceUrl": "https://bank.fx678.com/",
+      "archived": false
     }
   ],
-  "upcoming_count": 0,
-  "needs_weekly_refresh": true,
-  "maintained_at": "2027-01-01 09:18:03",
+  "upcoming_count": 6,
+  "needs_weekly_refresh": false,
+  "maintained_at": "2027-01-01 20:51:43",
   "archived_count": 7
 }

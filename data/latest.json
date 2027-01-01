@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-31 10:28:46",
-  "updated_date": "2026-12-31 10:28 早盘实时",
-  "model_version": "v11.6",
+  "updated_at": "2027-01-01 20:58:24",
+  "updated_date": "2026-12-31 交易日 · 01-01 20:58 15:00 日盘收",
+  "model_version": "v12.0",
   "commodities": [
     {
       "id": "jm",
@@ -10,22 +10,23 @@
       "exchange": "DCE",
       "group": "黑色系",
       "schedule": "20:45 晚班",
-      "price": "1,396.0",
-      "changePct": "+1.38%",
+      "price": "1,394.5",
+      "changePct": "+1.27%",
       "changeDir": "up",
-      "dataQuality": "single_fallback",
-      "dataQualityLabel": "单源降级",
-      "basisNote": "12-31 收盘（新浪单源 · ER=0.08 · ATR20=36.5）",
+      "dataQuality": "dual_ok",
+      "dataQualityLabel": "双源一致",
+      "basisNote": "12-31 收盘（新浪+东财双源 · ER20=0.08 · ER8=0.15 · ATR20=36.5）",
       "mainSignal": "watch",
       "mainLabel": "⏸ 观望",
-      "quickTip": "震荡无趋势（ER=0.08），暂不入场",
-      "actionSummary": "20 日效率 ER=0.08 低于门槛 0.35，位于 20 日通道 63% 分位。",
+      "quickTip": "震荡无势（ER20=0.08 / ER8=0.15），暂不入场",
+      "actionSummary": "20日ER=0.08(<0.35) 且 8日波段ER=0.15(未达0.38突破门槛)，位于 20 日通道 62% 分位。",
       "calibParams": {
         "er_min": 0.35,
+        "er8_min": 0.38,
         "atr_mult": 2.0,
         "mult": 60,
         "unit": "元/吨",
-        "source": "默认分层参数（OOS门禁/样本量/基线对比未通过）"
+        "source": "默认分层参数"
       },
       "timeframes": {
         "short": {
@@ -43,30 +44,30 @@
       },
       "tradeParams": null,
       "watchLines": {
-        "entry": "暂不入场（▲ 破 1,445.5 转多 / ▼ 破 1,310.0 转空）",
+        "entry": "暂不入场（▲ 破 1,445.5 触发波段多 / ▼ 破 1,343.5 触发波段空）",
         "stopLoss": "触发后按 2.0×ATR（≈73点）设止损",
-        "takeProfit": "需满足盈亏比 R:R ≥ 1.8:1",
+        "takeProfit": "主趋势 R:R ≥ 1.8:1 / 波段子引擎 R:R ≥ 1.5:1",
         "channelBar": {
           "low": 1310.0,
           "high": 1445.5,
-          "curr": 1396.0,
+          "curr": 1394.5,
           "ma20": 1365.5
         }
       },
       "watchReason": {
-        "whyNot": "20 日效率 ER=0.08 低于门槛 0.35，位于 20 日通道 63% 分位。",
-        "trigger": "▲ 破 1,445.5 转多 / ▼ 破 1,310.0 转空"
+        "whyNot": "20日ER=0.08(<0.35) 且 8日波段ER=0.15(未达0.38突破门槛)，位于 20 日通道 62% 分位。",
+        "trigger": "▲ 破 1,445.5 触发波段多 / ▼ 破 1,343.5 触发波段空"
       },
       "quantScores": [
         {
-          "label": "动量效率 (20日 ER · 门槛0.35)",
+          "label": "动量效率 (20日ER=0.08 / 8日ER=0.15)",
           "score": 40,
-          "note": "当前 ER=0.08，低于门槛，属震荡噪声"
+          "note": "主趋势ER20=0.08(门槛0.35) · 波段ER8=0.15(门槛0.38)"
         },
         {
           "label": "均线结构 (MA10 / MA20 / MA60)",
-          "score": 63,
-          "note": "MA10=1,379.7 · MA20=1,365.5 · MA60=1,342.3"
+          "score": 62,
+          "note": "MA10=1,379.5 · MA20=1,365.4 · MA60=1,342.2"
         },
         {
           "label": "波动率状态 (ATR20 / ATR60)",
@@ -74,87 +75,94 @@
           "note": "ATR20=36.5（相对 60 日均波 0.90×）"
         },
         {
-          "label": "统计赔率 (R:R ≥ 1.8 门控)",
+          "label": "统计赔率 (主趋势R:R≥1.8)",
           "score": 35,
-          "note": "未触发有效趋势或已由前置风控否决"
+          "note": "未触发有效趋势/波段或已由红线风控否决"
         },
         {
-          "label": "持仓量共振 (增仓共振(真趋势))",
-          "score": 86,
-          "note": "5日/20日持仓比 1.20（5日变动 +2.2%），增量资金进场与趋势共振，确认度高。"
+          "label": "持仓量共振 (数据缺省(中性))",
+          "score": 50,
+          "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。"
         },
         {
           "label": "期限结构 (深度Back(强贴水))",
-          "score": 90,
-          "note": "JM2705(1396.0) - JM2709(1336.0) = +60.0，年化展期 +13.5%，现货紧缺禁止逆势追空。"
+          "score": 85,
+          "note": "JM2705(1394.5) - JM2709(1342.5) = +52.0，年化展期 +11.6%，现货紧缺禁止逆势追空。"
         },
         {
           "label": "基本面量化 (基本面偏多)",
           "score": 80,
-          "note": "山西灵石累计停产16座焦煤矿(1,170万吨产能)，山西焦煤仓单1,900元深贴水+521.5；但12-21午后焦炭(-2.12%)/铁矿(-1.68%)拖累JM2705冲高回落收1,378.5，强现实弱预期剧烈对撞。"
+          "note": "12-24 230家独立焦化厂库存824.58万吨、港口炼焦煤库存266.14万吨、247家钢厂库存711.28万吨（同比均降），247家日均铁水226.80万吨附近波动；山西焦煤仓单约1,900元升水盘面，12-31 JM2705增仓收1,394.5(+1.64%)。"
         }
       ],
-      "modelDiff": "v11.6 多因子量化+自动换月：仅新浪单源返回 JM2705 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)。融合 JM2705 量价结构、持仓量共振、期限结构与基本面量化门控（2.0×ATR 吊灯止损 / R:R≥1.8）。",
+      "modelDiff": "v12.0 双引擎+分级降仓+双笔阶梯入场：新浪(1394.5)与东财(1394.5)同合约 JM2705 核对一致（偏差 0.00%，采用 70 日深度序列）。融合 20日主趋势 + 8日轻仓波段、3红线/软降仓门控、7日基本面TTL衰减与防洗盘移动止盈。",
       "facts": [
-        "2026-12-31 JM2705 最新收盘 1,396.0 元/吨（日涨跌 +1.38%，开 1,380.0 / 高 1,401.0 / 低 1,379.0）。",
-        "20 日通道 [1,310.0, 1,445.5]，当前位于 63% 分位，MA20=1,365.5，ATR20=36.5。",
-        "数据质量校验：仅新浪单源返回 JM2705 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)；合约乘数 60 单位/手。"
+        "2026-12-31 JM2705 最新收盘 1,394.5 元/吨（日涨跌 +1.27%，开 1,380.0 / 高 1,401.0 / 低 1,377.5）。",
+        "20 日通道 [1,310.0, 1,445.5]，当前位于 62% 分位，MA20=1,365.4，ATR20=36.5，ER20=0.08 / ER8=0.15。",
+        "数据质量校验：新浪(1394.5)与东财(1394.5)同合约 JM2705 核对一致（偏差 0.00%，采用 70 日深度序列）；合约乘数 60 单位/手。"
       ],
       "sources": [
         {
-          "name": "东方财富期货 12/24 15:00 官方收盘（焦煤主连 1,391.0/+0.51%，焦炭 2,006.5/+0.25%）",
-          "url": "https://futures.eastmoney.com/"
+          "title": "东方财富网：焦煤2705(JM2705) 12-31 15:00官方收盘行情",
+          "url": "https://quote.eastmoney.com/qihuo/jm2705.html?jump_to_web=true"
         },
         {
-          "name": "东方财富期市收评 12/24（Mysteel 523家矿山产能利用率71.3%、精煤库-10.9万吨）",
-          "url": "https://wap.eastmoney.com/a/202612243963324266.html"
+          "title": "证券时报：12月31日国内商品期货收盘综述",
+          "url": "https://www.stcn.com/article/detail/4403685.html"
         }
       ],
       "priceDate": "2026-12-31",
       "factorSignals": {
         "oi": {
-          "available": true,
-          "score": 86,
-          "oi_ratio": 1.198,
-          "oi_chg5_pct": 2.17,
+          "available": false,
+          "score": 50,
+          "oi_ratio": null,
+          "oi_chg5_pct": null,
           "shrinking_veto": false,
-          "expanding_confirm": true,
-          "regime": "增仓共振(真趋势)",
-          "note": "5日/20日持仓比 1.20（5日变动 +2.2%），增量资金进场与趋势共振，确认度高。"
+          "expanding_confirm": false,
+          "regime": "数据缺省(中性)",
+          "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。"
         },
         "term_structure": {
           "available": true,
-          "score": 90,
+          "score": 85,
           "near_code": "JM2705",
           "far_code": "JM2709",
           "month_gap": 4,
-          "spread": 60.0,
-          "roll_yield_pct": 13.47,
+          "spread": 52.0,
+          "roll_yield_pct": 11.62,
           "veto_dir": "bear",
           "regime": "深度Back(强贴水)",
-          "note": "JM2705(1396.0) - JM2709(1336.0) = +60.0，年化展期 +13.5%，现货紧缺禁止逆势追空。"
+          "note": "JM2705(1394.5) - JM2709(1342.5) = +52.0，年化展期 +11.6%，现货紧缺禁止逆势追空。"
         },
         "fundamentals": {
           "available": true,
           "stale": false,
           "raw_score": 0.668,
           "effective_score": 0.668,
+          "decay_factor": 1.0,
+          "decay_start_days": 7,
           "score": 80,
           "regime": "基本面偏多",
-          "updated_at": "2026-12-21",
-          "age_days": 10,
+          "updated_at": "2026-12-31",
+          "age_days": 1,
           "sub_scores": {
             "inventory": 0.55,
             "supply_policy": 0.85,
             "demand_margin": 0.6
           },
-          "summary": "山西灵石累计停产16座焦煤矿(1,170万吨产能)，山西焦煤仓单1,900元深贴水+521.5；但12-21午后焦炭(-2.12%)/铁矿(-1.68%)拖累JM2705冲高回落收1,378.5，强现实弱预期剧烈对撞。"
-        }
+          "summary": "12-24 230家独立焦化厂库存824.58万吨、港口炼焦煤库存266.14万吨、247家钢厂库存711.28万吨（同比均降），247家日均铁水226.80万吨附近波动；山西焦煤仓单约1,900元升水盘面，12-31 JM2705增仓收1,394.5(+1.64%)。"
+        },
+        "signal_mode": "trend",
+        "er8": 0.152,
+        "size_mult": 1.0,
+        "soft_penalties": []
       },
-      "dataSource": "新浪单源",
-      "rolloverNotice": null,
-      "dataSession": "早盘实时",
+      "dataSource": "新浪+东财双源",
+      "change": 22.5,
       "barDate": "2026-12-31",
+      "dataSession": "15:00 日盘收",
+      "rolloverNotice": null,
       "eventAlert": null
     },
     {
@@ -167,19 +175,20 @@
       "price": "2,946",
       "changePct": "+0.07%",
       "changeDir": "up",
-      "dataQuality": "single_fallback",
-      "dataQualityLabel": "单源降级",
-      "basisNote": "12-31 收盘（新浪单源 · ER=0.41 · ATR20=26.4）",
+      "dataQuality": "dual_ok",
+      "dataQualityLabel": "双源一致",
+      "basisNote": "12-31 收盘（新浪+东财双源 · ER20=0.41 · ER8=0.07 · ATR20=26.4）",
       "mainSignal": "bear",
       "mainLabel": "▼ 看空",
-      "quickTip": "趋势偏空（R:R 2.5:1），等反抽入手区轻空",
-      "actionSummary": "20日效率 ER=0.41（≥0.35）且承压 MA20（2,972），反抽结构位盈亏比达 2.52:1。",
+      "quickTip": "趋势偏空（100%仓·R:R 2.5:1），40%底仓+60%浅反抽",
+      "actionSummary": "主趋势引擎（20日ER=0.41≥0.35且承压MA20=2,972），双笔阶梯入场（40%右侧 2,946 + 60%浅反抽 2,954–2,962），T1 先平半仓锁利（R:R 2.49:1）。",
       "calibParams": {
         "er_min": 0.35,
+        "er8_min": 0.38,
         "atr_mult": 2.0,
         "mult": 10,
         "unit": "元/吨",
-        "source": "默认分层参数（OOS门禁/样本量/基线对比未通过）"
+        "source": "默认分层参数"
       },
       "timeframes": {
         "short": {
@@ -196,24 +205,34 @@
         }
       },
       "tradeParams": {
-        "entry": "2,946 – 2,959",
-        "entrySub": "结构反抽区",
-        "stopLoss": "2,984",
-        "stopLossSub": "2.0×ATR · 风险约315元/手",
-        "takeProfit": "2,873 / 2,834",
-        "takeProfitSub": "第一目标 R:R 2.5:1",
-        "sizing": "单手风险约 315 元（≤1%权益）",
-        "riskPerLot": 315,
+        "signalMode": "trend",
+        "sizeMult": 1.0,
+        "softPenalties": [],
+        "entry": "2,946 – 2,962",
+        "entrySub": "双笔阶梯（40%右侧2,946+60%反抽2,954–2,962）",
+        "tranchePlan": {
+          "tranche1Pct": 40,
+          "tranche1Px": 2946.0,
+          "tranche2Pct": 60,
+          "tranche2Low": 2954.0,
+          "tranche2High": 2962.0
+        },
+        "stopLoss": "2,985",
+        "stopLossSub": "2.0×ATR + 防洗盘收盘/0.3ATR缓冲 · 风险约318元/手",
+        "takeProfit": "2,874 / 2,835",
+        "takeProfitSub": "T1平半仓锁利(R:R 2.5:1) · 余仓博T2",
+        "sizing": "建议仓位 100% · 单手风险约 318 元（≤1%权益）",
+        "riskPerLot": 318,
         "marginPerLot": 3535,
-        "rrRatio": 2.52,
+        "rrRatio": 2.49,
         "bar": {
-          "min": 2834.0,
-          "max": 2984.0,
+          "min": 2835.0,
+          "max": 2985.0,
           "curr": 2946.0,
           "entryLow": 2946.0,
-          "entryHigh": 2959.0,
-          "stop": 2984.0,
-          "tp": 2873.0,
+          "entryHigh": 2962.0,
+          "stop": 2985.0,
+          "tp": 2874.0,
           "dir": "bear"
         }
       },
@@ -221,9 +240,9 @@
       "watchReason": null,
       "quantScores": [
         {
-          "label": "动量效率 (20日 ER · 门槛0.35)",
+          "label": "动量效率 (20日ER=0.41 / 8日ER=0.07)",
           "score": 40,
-          "note": "当前 ER=0.41，达到有效趋势门槛"
+          "note": "主趋势ER20=0.41(门槛0.35) · 波段ER8=0.07(门槛0.38)"
         },
         {
           "label": "均线结构 (MA10 / MA20 / MA60)",
@@ -236,87 +255,94 @@
           "note": "ATR20=26.4（相对 60 日均波 1.00×）"
         },
         {
-          "label": "统计赔率 (R:R ≥ 1.8 门控)",
+          "label": "统计赔率 (主趋势R:R≥1.8)",
           "score": 75,
-          "note": "实时盈亏比 2.52:1，达标放行"
+          "note": "实时盈亏比 2.49:1，达标放行"
         },
         {
-          "label": "持仓量共振 (增仓共振(真趋势))",
-          "score": 60,
-          "note": "5日/20日持仓比 1.05（5日变动 +4.1%），增量资金进场与趋势共振，确认度高。"
+          "label": "持仓量共振 (数据缺省(中性))",
+          "score": 50,
+          "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。"
         },
         {
           "label": "期限结构 (平水结构(中性))",
-          "score": 50,
-          "note": "RB2705与RB2710价差 -2.0（年化展期 -0.2%），期限结构平水。"
+          "score": 49,
+          "note": "RB2705与RB2710价差 -3.0（年化展期 -0.2%），期限结构平水。"
         },
         {
           "label": "基本面量化 (基本面中性)",
           "score": 47,
-          "note": "12月LPR不变、冬季建材需求淡季，12-21 RB2705冲高2,971后收跌-0.64%报2,940；生意社现货3,083(基差+143)，仅宜反抽半仓试空。"
+          "note": "12-30上海20mm HRB400现货3,020元/吨（12mm 3,040元），螺纹周度表需168.72万吨（环比-6.4万吨），淡季冬储需求偏弱；12-31 RB2705收2,946(+0.20%)、节前减仓2.83万手。"
         }
       ],
-      "modelDiff": "v11.6 多因子量化+自动换月：仅新浪单源返回 RB2705 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)。融合 RB2705 量价结构、持仓量共振、期限结构与基本面量化门控（2.0×ATR 吊灯止损 / R:R≥1.8）。",
+      "modelDiff": "v12.0 双引擎+分级降仓+双笔阶梯入场：新浪(2946.0)与东财(2946.0)同合约 RB2705 核对一致（偏差 0.00%，采用 70 日深度序列）。融合 20日主趋势 + 8日轻仓波段、3红线/软降仓门控、7日基本面TTL衰减与防洗盘移动止盈。",
       "facts": [
         "2026-12-31 RB2705 最新收盘 2,946 元/吨（日涨跌 +0.07%，开 2,946 / 高 2,952 / 低 2,925）。",
-        "20 日通道 [2,925, 3,072]，当前位于 14% 分位，MA20=2,972，ATR20=26.4。",
-        "数据质量校验：仅新浪单源返回 RB2705 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)；合约乘数 10 单位/手。"
+        "20 日通道 [2,925, 3,072]，当前位于 14% 分位，MA20=2,972，ATR20=26.4，ER20=0.41 / ER8=0.07。",
+        "数据质量校验：新浪(2946.0)与东财(2946.0)同合约 RB2705 核对一致（偏差 0.00%，采用 70 日深度序列）；合约乘数 10 单位/手。"
       ],
       "sources": [
         {
-          "name": "东方财富期市收评 12/24（Mysteel螺纹社库+6.18万吨由降转增、表需168.72万吨三连降）",
-          "url": "https://wap.eastmoney.com/a/202612243963324266.html"
+          "title": "东方财富网：螺纹钢2705(RB2705) 12-31 15:00官方收盘行情",
+          "url": "https://quote.eastmoney.com/qihuo/rb2705.html?jump_to_web=true"
         },
         {
-          "name": "东方财富螺纹钢 12/24 行情（RB2705 2,967/+0.13%，持仓182.52万手）",
-          "url": "https://futures.eastmoney.com/qihuo/rb.html"
+          "title": "证券时报：12月31日国内商品期货收盘综述",
+          "url": "https://www.stcn.com/article/detail/4403685.html"
         }
       ],
       "priceDate": "2026-12-31",
       "factorSignals": {
         "oi": {
-          "available": true,
-          "score": 60,
-          "oi_ratio": 1.055,
-          "oi_chg5_pct": 4.12,
+          "available": false,
+          "score": 50,
+          "oi_ratio": null,
+          "oi_chg5_pct": null,
           "shrinking_veto": false,
-          "expanding_confirm": true,
-          "regime": "增仓共振(真趋势)",
-          "note": "5日/20日持仓比 1.05（5日变动 +4.1%），增量资金进场与趋势共振，确认度高。"
+          "expanding_confirm": false,
+          "regime": "数据缺省(中性)",
+          "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。"
         },
         "term_structure": {
           "available": true,
-          "score": 50,
+          "score": 49,
           "near_code": "RB2705",
           "far_code": "RB2710",
           "month_gap": 5,
-          "spread": -2.0,
-          "roll_yield_pct": -0.16,
+          "spread": -3.0,
+          "roll_yield_pct": -0.24,
           "veto_dir": null,
           "regime": "平水结构(中性)",
-          "note": "RB2705与RB2710价差 -2.0（年化展期 -0.2%），期限结构平水。"
+          "note": "RB2705与RB2710价差 -3.0（年化展期 -0.2%），期限结构平水。"
         },
         "fundamentals": {
           "available": true,
           "stale": false,
           "raw_score": -0.058,
           "effective_score": -0.058,
+          "decay_factor": 1.0,
+          "decay_start_days": 7,
           "score": 47,
           "regime": "基本面中性",
-          "updated_at": "2026-12-21",
-          "age_days": 10,
+          "updated_at": "2026-12-31",
+          "age_days": 1,
           "sub_scores": {
             "inventory": 0.35,
             "supply_policy": -0.1,
             "demand_margin": -0.65
           },
-          "summary": "12月LPR不变、冬季建材需求淡季，12-21 RB2705冲高2,971后收跌-0.64%报2,940；生意社现货3,083(基差+143)，仅宜反抽半仓试空。"
-        }
+          "summary": "12-30上海20mm HRB400现货3,020元/吨（12mm 3,040元），螺纹周度表需168.72万吨（环比-6.4万吨），淡季冬储需求偏弱；12-31 RB2705收2,946(+0.20%)、节前减仓2.83万手。"
+        },
+        "signal_mode": "trend",
+        "er8": 0.073,
+        "size_mult": 1.0,
+        "soft_penalties": []
       },
-      "dataSource": "新浪单源",
-      "rolloverNotice": null,
-      "dataSession": "早盘实时",
+      "dataSource": "新浪+东财双源",
+      "change": 6.0,
       "barDate": "2026-12-31",
+      "dataSession": "15:00 日盘收",
+      "rolloverNotice": null,
       "eventAlert": null
     },
     {
@@ -326,22 +352,23 @@
       "exchange": "SHFE",
       "group": "能化系",
       "schedule": "20:45 晚班",
-      "price": "4,075",
-      "changePct": "+2.03%",
+      "price": "4,181",
+      "changePct": "+4.80%",
       "changeDir": "up",
-      "dataQuality": "single_fallback",
-      "dataQualityLabel": "单源降级",
-      "basisNote": "12-31 收盘（新浪单源 · ER=0.02 · ATR20=107.7）",
-      "mainSignal": "watch",
-      "mainLabel": "⏸ 观望",
-      "quickTip": "震荡无趋势（ER=0.02），暂不入场",
-      "actionSummary": "20 日效率 ER=0.02 低于门槛 0.35，位于 20 日通道 83% 分位。",
+      "dataQuality": "dual_ok",
+      "dataQualityLabel": "双源一致",
+      "basisNote": "12-31 收盘（新浪+东财双源 · ER20=0.09 · ER8=0.49 · ATR20=125.3）",
+      "mainSignal": "bull",
+      "mainLabel": "▲ 波段轻多(25%)",
+      "quickTip": "轻仓波段多（25%仓·R:R 1.5:1），40%底仓+60%浅回踩",
+      "actionSummary": "波段子引擎触发（8日ER=0.49≥0.38·5日高点突破），双笔阶梯入场（40%右侧 4,430 + 60%浅回踩 4,355–4,392），T1 先平半仓锁利（R:R 1.55:1）（软降仓：原油顺势脉冲降仓50%）。",
       "calibParams": {
         "er_min": 0.35,
+        "er8_min": 0.38,
         "atr_mult": 2.0,
         "mult": 10,
         "unit": "元/吨",
-        "source": "默认分层参数（OOS门禁/样本量/基线对比未通过）"
+        "source": "默认分层参数"
       },
       "timeframes": {
         "short": {
@@ -353,91 +380,118 @@
           "text": "⏸ 震荡无势"
         },
         "long": {
-          "dir": "bear",
-          "text": "▼ 跌破MA60"
+          "dir": "bull",
+          "text": "▲ 站稳MA60"
         }
       },
-      "tradeParams": null,
-      "watchLines": {
-        "entry": "暂不入场（▲ 破 4,151 转多 / ▼ 破 3,702 转空）",
-        "stopLoss": "触发后按 2.0×ATR（≈215点）设止损",
-        "takeProfit": "需满足盈亏比 R:R ≥ 1.8:1",
-        "channelBar": {
-          "low": 3702.0,
-          "high": 4151.0,
-          "curr": 4075.0,
-          "ma20": 3970.0
+      "tradeParams": {
+        "signalMode": "swing",
+        "sizeMult": 0.25,
+        "softPenalties": [
+          "原油顺势脉冲降仓50%"
+        ],
+        "entry": "4,106 – 4,181",
+        "entrySub": "双笔阶梯（40%右侧4,430+60%回踩4,355–4,392）",
+        "tranchePlan": {
+          "tranche1Pct": 40,
+          "tranche1Px": 4181.0,
+          "tranche2Pct": 60,
+          "tranche2Low": 4106.0,
+          "tranche2High": 4143.0
+        },
+        "stopLoss": "3,967",
+        "stopLossSub": "1.44×ATR + 防洗盘收盘/0.3ATR缓冲 · 风险约1,801元/手",
+        "takeProfit": "4,426 / 4,526",
+        "takeProfitSub": "T1平半仓锁利(R:R 1.5:1) · 余仓博T2",
+        "sizing": "建议仓位 25% · 单手风险约 1,801 元（≤1%权益）",
+        "riskPerLot": 1801,
+        "marginPerLot": 7974,
+        "rrRatio": 1.55,
+        "bar": {
+          "min": 3967.0,
+          "max": 4526.0,
+          "curr": 4181.0,
+          "entryLow": 4106.0,
+          "entryHigh": 4181.0,
+          "stop": 3967.0,
+          "tp": 4426.0,
+          "dir": "bull"
+        },
+        "proxyMapped": {
+          "proxyContract": "BU2703",
+          "targetContract": "BU2706",
+          "proxyClose": 4430.0,
+          "targetClose": 4181.0,
+          "spread": -249.0
         }
       },
-      "watchReason": {
-        "whyNot": "20 日效率 ER=0.02 低于门槛 0.35，位于 20 日通道 83% 分位。",
-        "trigger": "▲ 破 4,151 转多 / ▼ 破 3,702 转空"
-      },
+      "watchLines": null,
+      "watchReason": null,
       "quantScores": [
         {
-          "label": "动量效率 (20日 ER · 门槛0.35)",
-          "score": 36,
-          "note": "当前 ER=0.02，低于门槛，属震荡噪声"
+          "label": "动量效率 (20日ER=0.09 / 8日ER=0.49)",
+          "score": 41,
+          "note": "主趋势ER20=0.09(门槛0.35) · 波段ER8=0.49(门槛0.38)"
         },
         {
           "label": "均线结构 (MA10 / MA20 / MA60)",
-          "score": 65,
-          "note": "MA10=4,005 · MA20=3,970 · MA60=4,150"
+          "score": 82,
+          "note": "MA10=4,216 · MA20=4,164 · MA60=4,326"
         },
         {
           "label": "波动率状态 (ATR20 / ATR60)",
           "score": 42,
-          "note": "ATR20=107.7（相对 60 日均波 0.77×）"
+          "note": "ATR20=125.3（相对 60 日均波 0.76×）"
         },
         {
-          "label": "统计赔率 (R:R ≥ 1.8 门控)",
-          "score": 35,
-          "note": "未触发有效趋势或已由前置风控否决"
+          "label": "统计赔率 (波段R:R≥1.5)",
+          "score": 56,
+          "note": "实时盈亏比 1.55:1，达标放行"
         },
         {
-          "label": "持仓量共振 (增仓共振(真趋势))",
-          "score": 82,
-          "note": "5日/20日持仓比 1.18（5日变动 +19.2%），增量资金进场与趋势共振，确认度高。"
+          "label": "持仓量共振 (数据缺省(中性))",
+          "score": 50,
+          "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。"
         },
         {
           "label": "期限结构 (深度Back(强贴水))",
           "score": 95,
-          "note": "BU2706(4075.0) - BU2709(3850.0) = +225.0，年化展期 +23.4%，现货紧缺禁止逆势追空。"
+          "note": "BU2706(4181.0) - BU2709(3939.0) = +242.0，年化展期 +24.6%，现货紧缺禁止逆势追空。"
         },
         {
           "label": "基本面量化 (基本面中性)",
           "score": 53,
-          "note": "指定合约BU2706收3,983(0.00%)，现货4,250(远月贴水+267)；午后伊拉克拟引美企提产致SC原油跳水收576.7(-0.86%)，与中东地缘风险对撞，维持观望。"
+          "note": "12-31国内沥青市场均价4,697元/吨(+41元/+0.88%)，12-24国内厂库36.8万吨；12-31 SC2703自537.6 V型反转收565.3(+1.38%)，带动BU2706增仓+809手光头大涨+3.80%收4,181。"
         }
       ],
-      "modelDiff": "v11.6 多因子量化+自动换月：仅新浪单源返回 BU2706 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)。融合 BU2706 量价结构、持仓量共振、期限结构与基本面量化门控（2.0×ATR 吊灯止损 / R:R≥1.8）。",
+      "modelDiff": "v12.0 双引擎+分级降仓+双笔阶梯入场：新浪(4181.0)与东财(4181.0)同合约 BU2706 核对一致（偏差 0.00%，采用 70 日深度序列）。融合 20日主趋势 + 8日轻仓波段、3红线/软降仓门控、7日基本面TTL衰减与防洗盘移动止盈。",
       "facts": [
-        "2026-12-31 BU2706 最新收盘 4,075 元/吨（日涨跌 +2.03%，开 3,953 / 高 4,079 / 低 3,940）。",
-        "20 日通道 [3,702, 4,151]，当前位于 83% 分位，MA20=3,970，ATR20=107.7。",
-        "数据质量校验：仅新浪单源返回 BU2706 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)；合约乘数 10 单位/手。",
-        "关联原油 SC2703（2026-12-31）收盘 555.0，1日 +1.48% / 3日 -2.70%。"
+        "2026-12-31 BU2706 最新收盘 4,430 元/吨（日涨跌 +4.80%，开 4,193 / 高 4,437 / 低 4,175）。",
+        "20 日通道 [3,845, 4,437]，当前位于 99% 分位，MA20=4,164，ATR20=125.3，ER20=0.09 / ER8=0.49。",
+        "数据质量校验：新浪(4181.0)与东财(4181.0)同合约 BU2706 核对一致（偏差 0.00%，采用 70 日深度序列）；合约乘数 10 单位/手。",
+        "关联原油 SC2703（2026-12-31）收盘 565.3，1日 +3.36% / 3日 -0.89%。"
       ],
       "sources": [
         {
-          "name": "东方财富期货 12/24 15:00 官方收盘（SC 568.0/-5.08%，沥青主连 4,141/-3.81%）",
-          "url": "https://futures.eastmoney.com/"
+          "title": "东方财富网：沥青2706(BU2706) 12-31 15:00官方收盘行情",
+          "url": "https://quote.eastmoney.com/qihuo/bu2706.html?jump_to_web=true"
         },
         {
-          "name": "东方财富期市收评 12/24（发改委12-24 24时汽柴油下调275/270元）",
-          "url": "https://wap.eastmoney.com/a/202612243963324266.html"
+          "title": "新浪财经：上海原油2703(SC2703) 12-31 15:00官方收盘行情",
+          "url": "https://finance.sina.com.cn/futures/quotes/SC2703.shtml"
         }
       ],
       "priceDate": "2026-12-31",
       "factorSignals": {
         "oi": {
-          "available": true,
-          "score": 82,
-          "oi_ratio": 1.176,
-          "oi_chg5_pct": 19.2,
+          "available": false,
+          "score": 50,
+          "oi_ratio": null,
+          "oi_chg5_pct": null,
           "shrinking_veto": false,
-          "expanding_confirm": true,
-          "regime": "增仓共振(真趋势)",
-          "note": "5日/20日持仓比 1.18（5日变动 +19.2%），增量资金进场与趋势共振，确认度高。"
+          "expanding_confirm": false,
+          "regime": "数据缺省(中性)",
+          "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。"
         },
         "term_structure": {
           "available": true,
@@ -445,33 +499,42 @@
           "near_code": "BU2706",
           "far_code": "BU2709",
           "month_gap": 3,
-          "spread": 225.0,
-          "roll_yield_pct": 23.38,
+          "spread": 242.0,
+          "roll_yield_pct": 24.57,
           "veto_dir": "bear",
           "regime": "深度Back(强贴水)",
-          "note": "BU2706(4075.0) - BU2709(3850.0) = +225.0，年化展期 +23.4%，现货紧缺禁止逆势追空。"
+          "note": "BU2706(4181.0) - BU2709(3939.0) = +242.0，年化展期 +24.6%，现货紧缺禁止逆势追空。"
         },
         "fundamentals": {
           "available": true,
           "stale": false,
           "raw_score": 0.068,
           "effective_score": 0.068,
+          "decay_factor": 1.0,
+          "decay_start_days": 7,
           "score": 53,
           "regime": "基本面中性",
-          "updated_at": "2026-12-21",
-          "age_days": 10,
+          "updated_at": "2026-12-31",
+          "age_days": 1,
           "sub_scores": {
             "inventory": 0.3,
             "supply_policy": 0.1,
             "demand_margin": -0.35
           },
-          "summary": "指定合约BU2706收3,983(0.00%)，现货4,250(远月贴水+267)；午后伊拉克拟引美企提产致SC原油跳水收576.7(-0.86%)，与中东地缘风险对撞，维持观望。"
-        }
+          "summary": "12-31国内沥青市场均价4,697元/吨(+41元/+0.88%)，12-24国内厂库36.8万吨；12-31 SC2703自537.6 V型反转收565.3(+1.38%)，带动BU2706增仓+809手光头大涨+3.80%收4,181。"
+        },
+        "signal_mode": "swing",
+        "er8": 0.495,
+        "size_mult": 0.25,
+        "soft_penalties": [
+          "原油顺势脉冲降仓50%"
+        ]
       },
-      "dataSource": "新浪单源",
-      "rolloverNotice": null,
-      "dataSession": "早盘实时",
+      "dataSource": "新浪+东财双源",
+      "change": 153.0,
       "barDate": "2026-12-31",
+      "dataSession": "15:00 日盘收",
+      "rolloverNotice": null,
       "eventAlert": null
     },
     {
@@ -481,27 +544,416 @@
       "exchange": "DCE",
       "group": "油脂系",
       "schedule": "20:45 晚班",
-      "price": "9,482",
-      "changePct": "+0.90%",
+      "price": "9,596",
+      "changePct": "+2.12%",
       "changeDir": "up",
-      "dataQuality": "single_fallback",
-      "dataQualityLabel": "单源降级",
-      "basisNote": "12-31 收盘（新浪单源 · ER=0.28 · ATR20=175.2）",
-      "mainSignal": "watch",
-      "mainLabel": "⏸ 观望",
-      "quickTip": "震荡无趋势（ER=0.28），暂不入场",
-      "actionSummary": "20 日效率 ER=0.28 低于门槛 0.38，位于 20 日通道 98% 分位。",
+      "dataQuality": "dual_ok",
+      "dataQualityLabel": "双源一致",
+      "basisNote": "12-31 收盘（新浪+东财双源 · ER20=0.32 · ER8=0.56 · ATR20=180.2）",
+      "mainSignal": "bull",
+      "mainLabel": "▲ 波段轻多(25%)",
+      "quickTip": "轻仓波段多（25%仓·R:R 1.6:1），40%底仓+60%浅回踩",
+      "actionSummary": "波段子引擎触发（8日ER=0.56≥0.38·5日高点突破），双笔阶梯入场（40%右侧 9,596 + 60%浅回踩 9,488–9,542），T1 先平半仓锁利（R:R 1.55:1）（软降仓：原油顺势脉冲降仓50%）。",
       "calibParams": {
-        "er_min": 0.38,
+        "er_min": 0.35,
+        "er8_min": 0.38,
         "atr_mult": 2.2,
         "mult": 10,
         "unit": "元/吨",
-        "source": "Walk-Forward OOS校准(PF=2.29)"
+        "source": "默认分层参数"
       },
       "timeframes": {
         "short": {
           "dir": "bull",
           "text": "▲ 站上MA10"
+        },
+        "medium": {
+          "dir": "watch",
+          "text": "⏸ 震荡无势"
+        },
+        "long": {
+          "dir": "bull",
+          "text": "▲ 站稳MA60"
+        }
+      },
+      "tradeParams": {
+        "signalMode": "swing",
+        "sizeMult": 0.25,
+        "softPenalties": [
+          "原油顺势脉冲降仓50%"
+        ],
+        "entry": "9,488 – 9,596",
+        "entrySub": "双笔阶梯（40%右侧9,596+60%回踩9,488–9,542）",
+        "tranchePlan": {
+          "tranche1Pct": 40,
+          "tranche1Px": 9596.0,
+          "tranche2Pct": 60,
+          "tranche2Low": 9488.0,
+          "tranche2High": 9542.0
+        },
+        "stopLoss": "9,262",
+        "stopLossSub": "1.58×ATR + 防洗盘收盘/0.3ATR缓冲 · 风险约2,854元/手",
+        "takeProfit": "9,990 / 10,134",
+        "takeProfitSub": "T1平半仓锁利(R:R 1.6:1) · 余仓博T2",
+        "sizing": "建议仓位 25% · 单手风险约 2,854 元（≤1%权益）",
+        "riskPerLot": 2854,
+        "marginPerLot": 11515,
+        "rrRatio": 1.55,
+        "bar": {
+          "min": 9262.0,
+          "max": 10134.0,
+          "curr": 9596.0,
+          "entryLow": 9488.0,
+          "entryHigh": 9596.0,
+          "stop": 9262.0,
+          "tp": 9990.0,
+          "dir": "bull"
+        }
+      },
+      "watchLines": null,
+      "watchReason": null,
+      "quantScores": [
+        {
+          "label": "动量效率 (20日ER=0.32 / 8日ER=0.56)",
+          "score": 54,
+          "note": "主趋势ER20=0.32(门槛0.35) · 波段ER8=0.56(门槛0.38)"
+        },
+        {
+          "label": "均线结构 (MA10 / MA20 / MA60)",
+          "score": 89,
+          "note": "MA10=9,367 · MA20=9,126 · MA60=9,388"
+        },
+        {
+          "label": "波动率状态 (ATR20 / ATR60)",
+          "score": 47,
+          "note": "ATR20=180.2（相对 60 日均波 0.92×）"
+        },
+        {
+          "label": "统计赔率 (波段R:R≥1.5)",
+          "score": 56,
+          "note": "实时盈亏比 1.55:1，达标放行"
+        },
+        {
+          "label": "持仓量共振 (数据缺省(中性))",
+          "score": 50,
+          "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。"
+        },
+        {
+          "label": "期限结构 (平水结构(中性))",
+          "score": 50,
+          "note": "P2705与P2709价差 +4.0（年化展期 +0.1%），期限结构平水。"
+        },
+        {
+          "label": "基本面量化 (中性偏多)",
+          "score": 70,
+          "note": "12-31 ITS数据：马棕12月出口1,240,587吨，且马方2027年1月CPO出口关税由10%下调至9.5%；国内24度港口现货8,700–8,950元/吨（中值8,825），12-31 P2705放量涨+2.01%收9,596突破前高。"
+        }
+      ],
+      "modelDiff": "v12.0 双引擎+分级降仓+双笔阶梯入场：新浪(9596.0)与东财(9596.0)同合约 P2705 核对一致（偏差 0.00%，采用 70 日深度序列）。融合 20日主趋势 + 8日轻仓波段、3红线/软降仓门控、7日基本面TTL衰减与防洗盘移动止盈。",
+      "facts": [
+        "2026-12-31 P2705 最新收盘 9,596 元/吨（日涨跌 +2.12%，开 9,428 / 高 9,598 / 低 9,401）。",
+        "20 日通道 [8,571, 9,598]，当前位于 100% 分位，MA20=9,126，ATR20=180.2，ER20=0.32 / ER8=0.56。",
+        "数据质量校验：新浪(9596.0)与东财(9596.0)同合约 P2705 核对一致（偏差 0.00%，采用 70 日深度序列）；合约乘数 10 单位/手。",
+        "关联原油 SC2703（2026-12-31）收盘 565.3，1日 +3.36% / 3日 -0.89%。"
+      ],
+      "sources": [
+        {
+          "title": "新浪财经：棕榈油2705(P2705) 12-31 15:00官方收盘行情",
+          "url": "https://finance.sina.com.cn/futures/quotes/P2705.shtml"
+        },
+        {
+          "title": "新浪财经：上海原油2703(SC2703) 12-31 15:00官方收盘行情",
+          "url": "https://finance.sina.com.cn/futures/quotes/SC2703.shtml"
+        }
+      ],
+      "priceDate": "2026-12-31",
+      "factorSignals": {
+        "oi": {
+          "available": false,
+          "score": 50,
+          "oi_ratio": null,
+          "oi_chg5_pct": null,
+          "shrinking_veto": false,
+          "expanding_confirm": false,
+          "regime": "数据缺省(中性)",
+          "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。"
+        },
+        "term_structure": {
+          "available": true,
+          "score": 50,
+          "near_code": "P2705",
+          "far_code": "P2709",
+          "month_gap": 4,
+          "spread": 4.0,
+          "roll_yield_pct": 0.13,
+          "veto_dir": null,
+          "regime": "平水结构(中性)",
+          "note": "P2705与P2709价差 +4.0（年化展期 +0.1%），期限结构平水。"
+        },
+        "fundamentals": {
+          "available": true,
+          "stale": false,
+          "raw_score": 0.435,
+          "effective_score": 0.435,
+          "decay_factor": 1.0,
+          "decay_start_days": 7,
+          "score": 70,
+          "regime": "中性偏多",
+          "updated_at": "2026-12-31",
+          "age_days": 1,
+          "sub_scores": {
+            "inventory": 0.15,
+            "supply_policy": 0.75,
+            "demand_margin": 0.45
+          },
+          "summary": "12-31 ITS数据：马棕12月出口1,240,587吨，且马方2027年1月CPO出口关税由10%下调至9.5%；国内24度港口现货8,700–8,950元/吨（中值8,825），12-31 P2705放量涨+2.01%收9,596突破前高。"
+        },
+        "signal_mode": "swing",
+        "er8": 0.556,
+        "size_mult": 0.25,
+        "soft_penalties": [
+          "原油顺势脉冲降仓50%"
+        ]
+      },
+      "dataSource": "新浪+东财双源",
+      "change": 189.0,
+      "barDate": "2026-12-31",
+      "dataSession": "15:00 日盘收",
+      "rolloverNotice": null,
+      "eventAlert": null
+    },
+    {
+      "id": "lh",
+      "name": "生猪",
+      "code": "LH2703",
+      "exchange": "DCE",
+      "group": "农畜系",
+      "schedule": "08:45 早班",
+      "price": "8,300",
+      "changePct": "-1.48%",
+      "changeDir": "down",
+      "dataQuality": "dual_ok",
+      "dataQualityLabel": "双源一致",
+      "basisNote": "12-31 收盘（新浪+东财双源 · ER20=0.50 · ER8=0.37 · ATR20=177.0）",
+      "mainSignal": "bear",
+      "mainLabel": "▼ 看空",
+      "quickTip": "趋势偏空（100%仓·R:R 2.1:1），40%底仓+60%浅反抽",
+      "actionSummary": "主趋势引擎（20日ER=0.50≥0.32且承压MA20=8,768），双笔阶梯入场（40%右侧 8,300 + 60%浅反抽 8,355–8,405），T1 先平半仓锁利（R:R 2.07:1）。",
+      "calibParams": {
+        "er_min": 0.32,
+        "er8_min": 0.38,
+        "atr_mult": 1.8,
+        "mult": 16,
+        "unit": "元/吨",
+        "source": "默认分层参数"
+      },
+      "timeframes": {
+        "short": {
+          "dir": "bear",
+          "text": "▼ 承压MA10"
+        },
+        "medium": {
+          "dir": "bear",
+          "text": "▼ 趋势偏空"
+        },
+        "long": {
+          "dir": "bear",
+          "text": "▼ 跌破MA60"
+        }
+      },
+      "tradeParams": {
+        "signalMode": "trend",
+        "sizeMult": 1.0,
+        "softPenalties": [],
+        "entry": "8,300 – 8,405",
+        "entrySub": "双笔阶梯（40%右侧8,300+60%反抽8,355–8,405）",
+        "tranchePlan": {
+          "tranche1Pct": 40,
+          "tranche1Px": 8300.0,
+          "tranche2Pct": 60,
+          "tranche2Low": 8355.0,
+          "tranche2High": 8405.0
+        },
+        "stopLoss": "8,605",
+        "stopLossSub": "1.8×ATR + 防洗盘收盘/0.3ATR缓冲 · 风险约4,112元/手",
+        "takeProfit": "7,815 / 7,550",
+        "takeProfitSub": "T1平半仓锁利(R:R 2.1:1) · 余仓博T2",
+        "sizing": "建议仓位 100% · 单手风险约 4,112 元（≤1%权益）",
+        "riskPerLot": 4112,
+        "marginPerLot": 18592,
+        "rrRatio": 2.07,
+        "bar": {
+          "min": 7550.0,
+          "max": 8605.0,
+          "curr": 8300.0,
+          "entryLow": 8300.0,
+          "entryHigh": 8405.0,
+          "stop": 8605.0,
+          "tp": 7815.0,
+          "dir": "bear"
+        }
+      },
+      "watchLines": null,
+      "watchReason": null,
+      "quantScores": [
+        {
+          "label": "动量效率 (20日ER=0.50 / 8日ER=0.37)",
+          "score": 35,
+          "note": "主趋势ER20=0.50(门槛0.32) · 波段ER8=0.37(门槛0.38)"
+        },
+        {
+          "label": "均线结构 (MA10 / MA20 / MA60)",
+          "score": 10,
+          "note": "MA10=8,562 · MA20=8,768 · MA60=9,342"
+        },
+        {
+          "label": "波动率状态 (ATR20 / ATR60)",
+          "score": 42,
+          "note": "ATR20=177.0（相对 60 日均波 0.76×）"
+        },
+        {
+          "label": "统计赔率 (主趋势R:R≥1.8)",
+          "score": 66,
+          "note": "实时盈亏比 2.07:1，达标放行"
+        },
+        {
+          "label": "持仓量共振 (数据缺省(中性))",
+          "score": 50,
+          "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。"
+        },
+        {
+          "label": "期限结构 (深度Contango(强升水))",
+          "score": 10,
+          "note": "LH2703(8300.0) - LH2705(9555.0) = -1255.0，年化展期 -78.8%，远月高升水展期损耗大，禁止逆势追多。"
+        },
+        {
+          "label": "基本面量化 (基本面偏空)",
+          "score": 23,
+          "note": "12-31全国外三元标猪均价9.19元/公斤（9,190元/吨，日降0.16元、6连跌创本月新低，猪粮比4.3）；LH2703收8,300(-1.83%)深贴水-890，远月LH2705收9,555、LH2709增仓+5,520飙至12,490（升水现货+3,300）。"
+        }
+      ],
+      "modelDiff": "v12.0 双引擎+分级降仓+双笔阶梯入场：新浪(8300.0)与东财(8300.0)同合约 LH2703 核对一致（偏差 0.00%，采用 70 日深度序列）。融合 20日主趋势 + 8日轻仓波段、3红线/软降仓门控、7日基本面TTL衰减与防洗盘移动止盈。",
+      "facts": [
+        "2026-12-31 LH2703 最新收盘 8,300 元/吨（日涨跌 -1.48%，开 8,350 / 高 8,385 / 低 8,285）。",
+        "20 日通道 [8,285, 9,340]，当前位于 1% 分位，MA20=8,768，ATR20=177.0，ER20=0.50 / ER8=0.37。",
+        "数据质量校验：新浪(8300.0)与东财(8300.0)同合约 LH2703 核对一致（偏差 0.00%，采用 70 日深度序列）；合约乘数 16 单位/手。"
+      ],
+      "sources": [
+        {
+          "title": "新浪财经：生猪2703(LH2703) 12-31 15:00官方收盘行情",
+          "url": "https://finance.sina.com.cn/futures/quotes/LH2703.shtml"
+        },
+        {
+          "title": "东方财富网：生猪2705(LH2705) 12-31 15:00官方收盘行情",
+          "url": "https://quote.eastmoney.com/qihuo/lh2705.html?jump_to_web=true"
+        },
+        {
+          "title": "东方财富网：生猪2709(LH2709) 12-31 15:00官方收盘行情",
+          "url": "https://quote.eastmoney.com/qihuo/lh2709.html?jump_to_web=true"
+        },
+        {
+          "title": "搜狐/机构数据监测：12月31日全国外三元标猪均价 9.19元/公斤",
+          "url": "https://m.sohu.com/a/1122008500_120238851?scm=10001.325_13-325_13.0.0-0-0-0-0.5_1334"
+        }
+      ],
+      "priceDate": "2026-12-31",
+      "factorSignals": {
+        "oi": {
+          "available": false,
+          "score": 50,
+          "oi_ratio": null,
+          "oi_chg5_pct": null,
+          "shrinking_veto": false,
+          "expanding_confirm": false,
+          "regime": "数据缺省(中性)",
+          "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。"
+        },
+        "term_structure": {
+          "available": true,
+          "score": 10,
+          "near_code": "LH2703",
+          "far_code": "LH2705",
+          "month_gap": 2,
+          "spread": -1255.0,
+          "roll_yield_pct": -78.81,
+          "veto_dir": "bull",
+          "regime": "深度Contango(强升水)",
+          "note": "LH2703(8300.0) - LH2705(9555.0) = -1255.0，年化展期 -78.8%，远月高升水展期损耗大，禁止逆势追多。"
+        },
+        "fundamentals": {
+          "available": true,
+          "stale": false,
+          "raw_score": -0.598,
+          "effective_score": -0.598,
+          "decay_factor": 1.0,
+          "decay_start_days": 7,
+          "score": 23,
+          "regime": "基本面偏空",
+          "updated_at": "2026-12-31",
+          "age_days": 1,
+          "sub_scores": {
+            "inventory": -0.55,
+            "supply_policy": -0.65,
+            "demand_margin": -0.6
+          },
+          "summary": "12-31全国外三元标猪均价9.19元/公斤（9,190元/吨，日降0.16元、6连跌创本月新低，猪粮比4.3）；LH2703收8,300(-1.83%)深贴水-890，远月LH2705收9,555、LH2709增仓+5,520飙至12,490（升水现货+3,300）。"
+        },
+        "signal_mode": "trend",
+        "er8": 0.37,
+        "size_mult": 1.0,
+        "soft_penalties": []
+      },
+      "dataSource": "新浪+东财双源",
+      "change": -155.0,
+      "barDate": "2026-12-31",
+      "dataSession": "15:00 日盘收",
+      "subContractSignal": {
+        "contract": "LH2705",
+        "available": true,
+        "close": 9555.0,
+        "er8": 0.01,
+        "er20": 0.39,
+        "spreadVsPrimary": 1255.0,
+        "spreadVsSpot": 365.0,
+        "breakoutBand": [
+          9750,
+          9800
+        ],
+        "signal": "watch",
+        "label": "⏸ 距 9750–9800 突破区尚差 195 点"
+      },
+      "rolloverNotice": null,
+      "eventAlert": null
+    },
+    {
+      "id": "jd",
+      "name": "鸡蛋",
+      "code": "JD2706",
+      "exchange": "DCE",
+      "group": "农畜系",
+      "schedule": "08:45 早班",
+      "price": "2,855",
+      "changePct": "-0.52%",
+      "changeDir": "down",
+      "dataQuality": "dual_ok",
+      "dataQualityLabel": "双源一致",
+      "basisNote": "12-31 收盘（新浪+东财双源 · ER20=0.00 · ER8=0.06 · ATR20=49.2）",
+      "mainSignal": "watch",
+      "mainLabel": "⏸ 观望",
+      "quickTip": "震荡无势（ER20=0.00 / ER8=0.06），暂不入场",
+      "actionSummary": "20日ER=0.00(<0.32) 且 8日波段ER=0.06(未达0.38突破门槛)，位于 20 日通道 61% 分位。",
+      "calibParams": {
+        "er_min": 0.32,
+        "er8_min": 0.38,
+        "atr_mult": 1.8,
+        "mult": 10,
+        "unit": "元/500kg",
+        "source": "默认分层参数"
+      },
+      "timeframes": {
+        "short": {
+          "dir": "bear",
+          "text": "▼ 承压MA10"
         },
         "medium": {
           "dir": "watch",
@@ -514,413 +966,84 @@
       },
       "tradeParams": null,
       "watchLines": {
-        "entry": "暂不入场（▲ 破 9,499 转多 / ▼ 破 8,571 转空）",
-        "stopLoss": "触发后按 2.2×ATR（≈386点）设止损",
-        "takeProfit": "需满足盈亏比 R:R ≥ 1.8:1",
+        "entry": "暂不入场（▲ 破 2,902 触发波段多 / ▼ 破 2,836 触发波段空）",
+        "stopLoss": "触发后按 1.8×ATR（≈89点）设止损",
+        "takeProfit": "主趋势 R:R ≥ 1.8:1 / 波段子引擎 R:R ≥ 1.5:1",
         "channelBar": {
-          "low": 8572.0,
-          "high": 9500.0,
-          "curr": 9482.0,
-          "ma20": 9120.0
+          "low": 2739.0,
+          "high": 2928.0,
+          "curr": 2855.0,
+          "ma20": 2834.0
         }
       },
       "watchReason": {
-        "whyNot": "20 日效率 ER=0.28 低于门槛 0.38，位于 20 日通道 98% 分位。",
-        "trigger": "▲ 破 9,499 转多 / ▼ 破 8,571 转空"
+        "whyNot": "20日ER=0.00(<0.32) 且 8日波段ER=0.06(未达0.38突破门槛)，位于 20 日通道 61% 分位。",
+        "trigger": "▲ 破 2,902 触发波段多 / ▼ 破 2,836 触发波段空"
       },
       "quantScores": [
         {
-          "label": "动量效率 (20日 ER · 门槛0.38)",
-          "score": 52,
-          "note": "当前 ER=0.28，低于门槛，属震荡噪声"
+          "label": "动量效率 (20日ER=0.00 / 8日ER=0.06)",
+          "score": 35,
+          "note": "主趋势ER20=0.00(门槛0.32) · 波段ER8=0.06(门槛0.38)"
         },
         {
           "label": "均线结构 (MA10 / MA20 / MA60)",
-          "score": 81,
-          "note": "MA10=9,356 · MA20=9,120 · MA60=9,386"
-        },
-        {
-          "label": "波动率状态 (ATR20 / ATR60)",
-          "score": 47,
-          "note": "ATR20=175.2（相对 60 日均波 0.90×）"
-        },
-        {
-          "label": "统计赔率 (R:R ≥ 1.8 门控)",
-          "score": 35,
-          "note": "未触发有效趋势或已由前置风控否决"
-        },
-        {
-          "label": "持仓量共振 (增仓共振(真趋势))",
-          "score": 57,
-          "note": "5日/20日持仓比 1.04（5日变动 +7.4%），增量资金进场与趋势共振，确认度高。"
-        },
-        {
-          "label": "期限结构 (平水结构(中性))",
-          "score": 49,
-          "note": "P2705与P2709价差 -11.0（年化展期 -0.3%），期限结构平水。"
-        },
-        {
-          "label": "基本面量化 (中性偏多)",
-          "score": 70,
-          "note": "12-21 P2705续涨+1.82%收9,376，生意社现货8,810(期货深升水-566/-6.42%)，叠加午后国际原油跳水逾1%，处于高升水追高禁区。"
-        }
-      ],
-      "modelDiff": "v11.6 多因子量化+自动换月：仅新浪单源返回 P2705 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)。融合 P2705 量价结构、持仓量共振、期限结构与基本面量化门控（2.2×ATR 吊灯止损 / R:R≥1.8）。",
-      "facts": [
-        "2026-12-31 P2705 最新收盘 9,482 元/吨（日涨跌 +0.90%，开 9,428 / 高 9,499 / 低 9,401）。",
-        "20 日通道 [8,571, 9,499]，当前位于 98% 分位，MA20=9,120，ATR20=175.2。",
-        "数据质量校验：仅新浪单源返回 P2705 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)；合约乘数 10 单位/手。",
-        "关联原油 SC2703（2026-12-31）收盘 555.0，1日 +1.48% / 3日 -2.70%。"
-      ],
-      "sources": [
-        {
-          "name": "东方财富棕榈油 12/24 行情（P2705 9,316/-0.68%，持仓62.66万手）",
-          "url": "https://futures.eastmoney.com/qihuo/p.html"
-        },
-        {
-          "name": "东方财富期市收评 12/24（MPOA马棕12/1-20产量-13.54%）",
-          "url": "https://wap.eastmoney.com/a/202612243963324266.html"
-        }
-      ],
-      "priceDate": "2026-12-31",
-      "factorSignals": {
-        "oi": {
-          "available": true,
-          "score": 57,
-          "oi_ratio": 1.04,
-          "oi_chg5_pct": 7.39,
-          "shrinking_veto": false,
-          "expanding_confirm": true,
-          "regime": "增仓共振(真趋势)",
-          "note": "5日/20日持仓比 1.04（5日变动 +7.4%），增量资金进场与趋势共振，确认度高。"
-        },
-        "term_structure": {
-          "available": true,
-          "score": 49,
-          "near_code": "P2705",
-          "far_code": "P2709",
-          "month_gap": 4,
-          "spread": -11.0,
-          "roll_yield_pct": -0.35,
-          "veto_dir": null,
-          "regime": "平水结构(中性)",
-          "note": "P2705与P2709价差 -11.0（年化展期 -0.3%），期限结构平水。"
-        },
-        "fundamentals": {
-          "available": true,
-          "stale": false,
-          "raw_score": 0.435,
-          "effective_score": 0.435,
-          "score": 70,
-          "regime": "中性偏多",
-          "updated_at": "2026-12-21",
-          "age_days": 10,
-          "sub_scores": {
-            "inventory": 0.15,
-            "supply_policy": 0.75,
-            "demand_margin": 0.45
-          },
-          "summary": "12-21 P2705续涨+1.82%收9,376，生意社现货8,810(期货深升水-566/-6.42%)，叠加午后国际原油跳水逾1%，处于高升水追高禁区。"
-        }
-      },
-      "dataSource": "新浪单源",
-      "rolloverNotice": null,
-      "dataSession": "早盘实时",
-      "barDate": "2026-12-31",
-      "eventAlert": null
-    },
-    {
-      "id": "lh",
-      "name": "生猪",
-      "code": "LH2703",
-      "exchange": "DCE",
-      "group": "农畜系",
-      "schedule": "08:45 早班",
-      "price": "8,340",
-      "changePct": "-1.01%",
-      "changeDir": "down",
-      "dataQuality": "single_fallback",
-      "dataQualityLabel": "单源降级",
-      "basisNote": "12-31 收盘（新浪单源 · ER=0.49 · ATR20=177.0）",
-      "mainSignal": "bear",
-      "mainLabel": "▼ 看空",
-      "quickTip": "趋势偏空（R:R 2.5:1），等反抽入手区轻空",
-      "actionSummary": "20日效率 ER=0.49（≥0.32）且承压 MA20（8,770），反抽结构位盈亏比达 2.52:1。",
-      "calibParams": {
-        "er_min": 0.32,
-        "atr_mult": 1.8,
-        "mult": 16,
-        "unit": "元/吨",
-        "source": "默认分层参数（OOS门禁/样本量/基线对比未通过）"
-      },
-      "timeframes": {
-        "short": {
-          "dir": "bear",
-          "text": "▼ 承压MA10"
-        },
-        "medium": {
-          "dir": "bear",
-          "text": "▼ 趋势偏空"
-        },
-        "long": {
-          "dir": "bear",
-          "text": "▼ 跌破MA60"
-        }
-      },
-      "tradeParams": {
-        "entry": "8,520 – 8,610",
-        "entrySub": "结构反抽区",
-        "stopLoss": "8,775",
-        "stopLossSub": "1.8×ATR · 风险约3,360元/手",
-        "takeProfit": "8,035 / 7,770",
-        "takeProfitSub": "第一目标 R:R 2.5:1",
-        "sizing": "单手风险约 3,360 元（≤1%权益）",
-        "riskPerLot": 3360,
-        "marginPerLot": 18682,
-        "rrRatio": 2.52,
-        "bar": {
-          "min": 7770.0,
-          "max": 8775.0,
-          "curr": 8340.0,
-          "entryLow": 8520.0,
-          "entryHigh": 8610.0,
-          "stop": 8775.0,
-          "tp": 8035.0,
-          "dir": "bear"
-        }
-      },
-      "watchLines": null,
-      "watchReason": null,
-      "quantScores": [
-        {
-          "label": "动量效率 (20日 ER · 门槛0.32)",
-          "score": 35,
-          "note": "当前 ER=0.49，达到有效趋势门槛"
-        },
-        {
-          "label": "均线结构 (MA10 / MA20 / MA60)",
-          "score": 14,
-          "note": "MA10=8,566 · MA20=8,770 · MA60=9,343"
-        },
-        {
-          "label": "波动率状态 (ATR20 / ATR60)",
-          "score": 42,
-          "note": "ATR20=177.0（相对 60 日均波 0.76×）"
-        },
-        {
-          "label": "统计赔率 (R:R ≥ 1.8 门控)",
-          "score": 75,
-          "note": "实时盈亏比 2.52:1，达标放行"
-        },
-        {
-          "label": "持仓量共振 (增仓共振(真趋势))",
-          "score": 65,
-          "note": "5日/20日持仓比 1.08（5日变动 -2.6%），增量资金进场与趋势共振，确认度高。"
-        },
-        {
-          "label": "期限结构 (深度Contango(强升水))",
-          "score": 10,
-          "note": "LH2703(8340.0) - LH2705(9480.0) = -1140.0，年化展期 -72.2%，远月高升水展期损耗大，禁止逆势追多。"
-        },
-        {
-          "label": "基本面量化 (基本面偏空)",
-          "score": 23,
-          "note": "12-21 LH2703收跌-1.03%报8,635，截至12-20重点省规模猪企月度出栏完成度63.65%；全国现货均价9,700(深贴水+1,065)，严禁追空仅反抽半仓。"
-        }
-      ],
-      "modelDiff": "v11.6 多因子量化+自动换月：仅新浪单源返回 LH2703 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)。融合 LH2703 量价结构、持仓量共振、期限结构与基本面量化门控（1.8×ATR 吊灯止损 / R:R≥1.8）。",
-      "facts": [
-        "2026-12-31 LH2703 最新收盘 8,340 元/吨（日涨跌 -1.01%，开 8,350 / 高 8,385 / 低 8,285）。",
-        "20 日通道 [8,285, 9,340]，当前位于 5% 分位，MA20=8,770，ATR20=177.0。",
-        "数据质量校验：仅新浪单源返回 LH2703 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)；合约乘数 16 单位/手。"
-      ],
-      "sources": [
-        {
-          "name": "东方财富期货 12/24 15:00 官方收盘（生猪主连 LH2703 8,615/-2.38%）",
-          "url": "https://futures.eastmoney.com/"
-        },
-        {
-          "name": "东方财富生猪 12/24 分合约报价（LH2705 9,680/-1.33%，LH2709 12,120/-0.74%）",
-          "url": "https://futures.eastmoney.com/qihuo/lh.html"
-        },
-        {
-          "name": "东方财富期市收评 12/24（农业农村部14:00猪肉批发价15.39元/公斤，+0.8%）",
-          "url": "https://wap.eastmoney.com/a/202612243963324266.html"
-        }
-      ],
-      "priceDate": "2026-12-31",
-      "factorSignals": {
-        "oi": {
-          "available": true,
-          "score": 65,
-          "oi_ratio": 1.085,
-          "oi_chg5_pct": -2.63,
-          "shrinking_veto": false,
-          "expanding_confirm": true,
-          "regime": "增仓共振(真趋势)",
-          "note": "5日/20日持仓比 1.08（5日变动 -2.6%），增量资金进场与趋势共振，确认度高。"
-        },
-        "term_structure": {
-          "available": true,
-          "score": 10,
-          "near_code": "LH2703",
-          "far_code": "LH2705",
-          "month_gap": 2,
-          "spread": -1140.0,
-          "roll_yield_pct": -72.15,
-          "veto_dir": "bull",
-          "regime": "深度Contango(强升水)",
-          "note": "LH2703(8340.0) - LH2705(9480.0) = -1140.0，年化展期 -72.2%，远月高升水展期损耗大，禁止逆势追多。"
-        },
-        "fundamentals": {
-          "available": true,
-          "stale": false,
-          "raw_score": -0.598,
-          "effective_score": -0.598,
-          "score": 23,
-          "regime": "基本面偏空",
-          "updated_at": "2026-12-21",
-          "age_days": 10,
-          "sub_scores": {
-            "inventory": -0.55,
-            "supply_policy": -0.65,
-            "demand_margin": -0.6
-          },
-          "summary": "12-21 LH2703收跌-1.03%报8,635，截至12-20重点省规模猪企月度出栏完成度63.65%；全国现货均价9,700(深贴水+1,065)，严禁追空仅反抽半仓。"
-        }
-      },
-      "dataSource": "新浪单源",
-      "rolloverNotice": null,
-      "dataSession": "早盘实时",
-      "barDate": "2026-12-31",
-      "eventAlert": null
-    },
-    {
-      "id": "jd",
-      "name": "鸡蛋",
-      "code": "JD2706",
-      "exchange": "DCE",
-      "group": "农畜系",
-      "schedule": "08:45 早班",
-      "price": "2,714",
-      "changePct": "-0.04%",
-      "changeDir": "down",
-      "dataQuality": "single_fallback",
-      "dataQualityLabel": "单源降级",
-      "basisNote": "12-31 收盘（新浪单源 · ER=0.39 · ATR20=32.6）",
-      "mainSignal": "bear",
-      "mainLabel": "▼ 看空",
-      "quickTip": "趋势偏空（R:R 2.5:1），等反抽入手区轻空",
-      "actionSummary": "20日效率 ER=0.39（≥0.32）且承压 MA20（2,747），反抽结构位盈亏比达 2.51:1。",
-      "calibParams": {
-        "er_min": 0.32,
-        "atr_mult": 1.8,
-        "mult": 10,
-        "unit": "元/500kg",
-        "source": "默认分层参数（OOS门禁/样本量/基线对比未通过）"
-      },
-      "timeframes": {
-        "short": {
-          "dir": "bear",
-          "text": "▼ 承压MA10"
-        },
-        "medium": {
-          "dir": "bear",
-          "text": "▼ 趋势偏空"
-        },
-        "long": {
-          "dir": "bear",
-          "text": "▼ 跌破MA60"
-        }
-      },
-      "tradeParams": {
-        "entry": "2,730 – 2,746",
-        "entrySub": "结构反抽区",
-        "stopLoss": "2,777",
-        "stopLossSub": "1.8×ATR · 风险约390元/手",
-        "takeProfit": "2,640 / 2,591",
-        "takeProfitSub": "第一目标 R:R 2.5:1",
-        "sizing": "单手风险约 390 元（≤1%权益）",
-        "riskPerLot": 390,
-        "marginPerLot": 3257,
-        "rrRatio": 2.51,
-        "bar": {
-          "min": 2591.0,
-          "max": 2777.0,
-          "curr": 2714.0,
-          "entryLow": 2730.0,
-          "entryHigh": 2746.0,
-          "stop": 2777.0,
-          "tp": 2640.0,
-          "dir": "bear"
-        }
-      },
-      "watchLines": null,
-      "watchReason": null,
-      "quantScores": [
-        {
-          "label": "动量效率 (20日 ER · 门槛0.32)",
-          "score": 41,
-          "note": "当前 ER=0.39，达到有效趋势门槛"
-        },
-        {
-          "label": "均线结构 (MA10 / MA20 / MA60)",
-          "score": 35,
-          "note": "MA10=2,738 · MA20=2,747 · MA60=2,821"
+          "score": 56,
+          "note": "MA10=2,860 · MA20=2,834 · MA60=2,865"
         },
         {
           "label": "波动率状态 (ATR20 / ATR60)",
           "score": 45,
-          "note": "ATR20=32.6（相对 60 日均波 0.84×）"
+          "note": "ATR20=49.2（相对 60 日均波 0.87×）"
         },
         {
-          "label": "统计赔率 (R:R ≥ 1.8 门控)",
-          "score": 75,
-          "note": "实时盈亏比 2.51:1，达标放行"
+          "label": "统计赔率 (主趋势R:R≥1.8)",
+          "score": 35,
+          "note": "未触发有效趋势/波段或已由红线风控否决"
         },
         {
-          "label": "持仓量共振 (增仓共振(真趋势))",
-          "score": 82,
-          "note": "5日/20日持仓比 1.18（5日变动 +11.6%），增量资金进场与趋势共振，确认度高。"
+          "label": "持仓量共振 (数据缺省(中性))",
+          "score": 50,
+          "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。"
         },
         {
           "label": "期限结构 (深度Contango(强升水))",
           "score": 10,
-          "note": "JD2706(2714.0) - JD2709(3276.0) = -562.0，年化展期 -68.6%，远月高升水展期损耗大，禁止逆势追多。"
+          "note": "JD2706(2719.0) - JD2709(3282.0) = -563.0，年化展期 -68.6%，远月高升水展期损耗大，禁止逆势追多。"
         },
         {
           "label": "基本面量化 (中性偏空)",
           "score": 35,
-          "note": "指定合约JD2706收2,721(+0.29%)，主产区现货3.87元/斤(馆陶3.56)，养殖成本降至3.42元/斤且淘汰日龄497天偏高，供应压力未改。"
+          "note": "12-31全国25省鸡蛋均价3.99元/斤，主产区5省均价3.82元/斤（3,820元/500kg），主销区4.18元/斤；淘汰鸡4.16元/斤(+0.05)显示老鸡淘汰偏慢，压制春节涨幅，JD2706缩量收2,719(+0.15%)。"
         }
       ],
-      "modelDiff": "v11.6 多因子量化+自动换月：仅新浪单源返回 JD2706 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)。融合 JD2706 量价结构、持仓量共振、期限结构与基本面量化门控（1.8×ATR 吊灯止损 / R:R≥1.8）。",
+      "modelDiff": "v12.0 双引擎+分级降仓+双笔阶梯入场：新浪(2719.0)与东财(2719.0)同合约 JD2706 核对一致（偏差 0.00%，采用 70 日深度序列）。融合 20日主趋势 + 8日轻仓波段、3红线/软降仓门控、7日基本面TTL衰减与防洗盘移动止盈。",
       "facts": [
-        "2026-12-31 JD2706 最新收盘 2,714 元/500kg（日涨跌 -0.04%，开 2,714 / 高 2,723 / 低 2,711）。",
-        "20 日通道 [2,701, 2,845]，当前位于 9% 分位，MA20=2,747，ATR20=32.6。",
-        "数据质量校验：仅新浪单源返回 JD2706 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)；合约乘数 10 单位/手。"
+        "2026-12-31 JD2706 最新收盘 2,855 元/500kg（日涨跌 -0.52%，开 2,876 / 高 2,881 / 低 2,846）。",
+        "20 日通道 [2,739, 2,928]，当前位于 61% 分位，MA20=2,834，ATR20=49.2，ER20=0.00 / ER8=0.06。",
+        "数据质量校验：新浪(2719.0)与东财(2719.0)同合约 JD2706 核对一致（偏差 0.00%，采用 70 日深度序列）；合约乘数 10 单位/手。"
       ],
       "sources": [
         {
-          "name": "东方财富期市收评 12/24（蛋价红涨粉稳、Mysteel生产库1天/流通库1.45天）",
-          "url": "https://wap.eastmoney.com/a/202612243963324266.html"
+          "title": "新浪财经：鸡蛋2706(JD2706) 12-31 15:00官方收盘行情",
+          "url": "https://finance.sina.com.cn/futures/quotes/JD2706.shtml"
         },
         {
-          "name": "东方财富鸡蛋 12/24 报价（JD2707 2,914/+0.17%，JD2708 3,500/+0.29%）",
-          "url": "https://futures.eastmoney.com/qihuo/jd.html"
+          "title": "证券时报：12月31日国内商品期货收盘综述",
+          "url": "https://www.stcn.com/article/detail/4403685.html"
         }
       ],
       "priceDate": "2026-12-31",
       "factorSignals": {
         "oi": {
-          "available": true,
-          "score": 82,
-          "oi_ratio": 1.176,
-          "oi_chg5_pct": 11.55,
+          "available": false,
+          "score": 50,
+          "oi_ratio": null,
+          "oi_chg5_pct": null,
           "shrinking_veto": false,
-          "expanding_confirm": true,
-          "regime": "增仓共振(真趋势)",
-          "note": "5日/20日持仓比 1.18（5日变动 +11.6%），增量资金进场与趋势共振，确认度高。"
+          "expanding_confirm": false,
+          "regime": "数据缺省(中性)",
+          "note": "当前数据源未返回完整20日持仓量序列，持仓因子自动中性降级。"
         },
         "term_structure": {
           "available": true,
@@ -928,225 +1051,70 @@
           "near_code": "JD2706",
           "far_code": "JD2709",
           "month_gap": 3,
-          "spread": -562.0,
+          "spread": -563.0,
           "roll_yield_pct": -68.62,
           "veto_dir": "bull",
           "regime": "深度Contango(强升水)",
-          "note": "JD2706(2714.0) - JD2709(3276.0) = -562.0，年化展期 -68.6%，远月高升水展期损耗大，禁止逆势追多。"
+          "note": "JD2706(2719.0) - JD2709(3282.0) = -563.0，年化展期 -68.6%，远月高升水展期损耗大，禁止逆势追多。"
         },
         "fundamentals": {
           "available": true,
           "stale": false,
           "raw_score": -0.328,
           "effective_score": -0.328,
+          "decay_factor": 1.0,
+          "decay_start_days": 7,
           "score": 35,
           "regime": "中性偏空",
-          "updated_at": "2026-12-21",
-          "age_days": 10,
+          "updated_at": "2026-12-31",
+          "age_days": 1,
           "sub_scores": {
             "inventory": -0.25,
             "supply_policy": -0.4,
             "demand_margin": -0.35
           },
-          "summary": "指定合约JD2706收2,721(+0.29%)，主产区现货3.87元/斤(馆陶3.56)，养殖成本降至3.42元/斤且淘汰日龄497天偏高，供应压力未改。"
-        }
+          "summary": "12-31全国25省鸡蛋均价3.99元/斤，主产区5省均价3.82元/斤（3,820元/500kg），主销区4.18元/斤；淘汰鸡4.16元/斤(+0.05)显示老鸡淘汰偏慢，压制春节涨幅，JD2706缩量收2,719(+0.15%)。"
+        },
+        "signal_mode": "trend",
+        "er8": 0.064,
+        "size_mult": 1.0,
+        "soft_penalties": []
       },
-      "dataSource": "新浪单源",
-      "rolloverNotice": null,
-      "dataSession": "早盘实时",
+      "dataSource": "新浪+东财双源",
+      "change": 4.0,
       "barDate": "2026-12-31",
+      "dataSession": "15:00 日盘收",
+      "rolloverNotice": null,
       "eventAlert": null
-    },
-    {
-      "id": "lc",
-      "name": "碳酸锂",
-      "code": "LC2705",
-      "exchange": "GFEX",
-      "group": "新能源材料",
-      "schedule": "08:45 早班",
-      "dataSession": "早盘实时",
-      "barDate": "2026-12-31",
-      "eventAlert": null,
-      "priceDate": "2026-12-31",
-      "calibParams": {
-        "er_min": 0.4,
-        "atr_mult": 2.5,
-        "mult": 1,
-        "unit": "元/吨",
-        "source": "默认分层参数"
-      },
-      "price": "86,200",
-      "changePct": "+0.72%",
-      "changeDir": "up",
-      "dataQuality": "single_fallback",
-      "dataQualityLabel": "单源降级",
-      "dataSource": "新浪单源",
-      "rolloverNotice": null,
-      "basisNote": "12-31 收盘（新浪单源 · ER=0.02 · ATR20=2994.0）",
-      "timeframes": {
-        "short": {
-          "dir": "bear",
-          "text": "▼ 承压MA10"
-        },
-        "medium": {
-          "dir": "watch",
-          "text": "⏸ 震荡无势"
-        },
-        "long": {
-          "dir": "bear",
-          "text": "▼ 跌破MA60"
-        }
-      },
-      "mainSignal": "watch",
-      "mainLabel": "⏸ 观望",
-      "quickTip": "碳酸锂专属闸门：仅监控，不输出交易指令",
-      "actionSummary": "同合约双源未一致；现货/库存/产销基本面未核验或已过期；LC2705专属样本外校准未通过。阈值为保守工程假设，非验证过的盈利参数。",
-      "tradeParams": null,
-      "watchLines": {
-        "entry": "暂不入场（等数据核验、样本外校准及高波动风险检查通过）",
-        "stopLoss": "触发后按 2.5×ATR（≈7485点）设止损",
-        "takeProfit": "需满足盈亏比 R:R ≥ 1.8:1",
-        "channelBar": {
-          "low": 79700.0,
-          "high": 94180.0,
-          "curr": 86200.0,
-          "ma20": 86240.0
-        }
-      },
-      "watchReason": {
-        "whyNot": "同合约双源未一致；现货/库存/产销基本面未核验或已过期；LC2705专属样本外校准未通过。阈值为保守工程假设，非验证过的盈利参数。",
-        "trigger": "等数据核验、样本外校准及高波动风险检查通过"
-      },
-      "quantScores": [
-        {
-          "label": "动量效率 (20日 ER · 门槛0.4)",
-          "score": 64,
-          "note": "当前 ER=0.02，低于门槛，属震荡噪声"
-        },
-        {
-          "label": "均线结构 (MA10 / MA20 / MA60)",
-          "score": 50,
-          "note": "MA10=87,384 · MA20=86,234 · MA60=89,238"
-        },
-        {
-          "label": "波动率状态 (ATR20 / ATR60)",
-          "score": 39,
-          "note": "ATR20=2994.0（相对 60 日均波 0.67×）"
-        },
-        {
-          "label": "统计赔率 (R:R ≥ 1.8 门控)",
-          "score": 35,
-          "note": "未触发有效趋势或已由前置风控否决"
-        },
-        {
-          "label": "持仓量共振 (增仓共振(真趋势))",
-          "score": 79,
-          "note": "5日/20日持仓比 1.16（5日变动 +10.4%），增量资金进场与趋势共振，确认度高。"
-        },
-        {
-          "label": "期限结构 (数据缺省(中性))",
-          "score": 50,
-          "note": "碳酸锂跨月同日报价及流动性尚未核齐，月差不评分；避免将短月差年化后直接解释为现货短缺。"
-        },
-        {
-          "label": "基本面量化 (未配置(中性))",
-          "score": 50,
-          "note": "待核验：电池级现货、分环节库存/仓单、冶炼产量、正极排产、动力与储能需求。零分表示未评分，并非供需中性；未填假价格、未编造季节性。"
-        }
-      ],
-      "factorSignals": {
-        "oi": {
-          "available": true,
-          "score": 79,
-          "oi_ratio": 1.162,
-          "oi_chg5_pct": 10.45,
-          "shrinking_veto": false,
-          "expanding_confirm": true,
-          "regime": "增仓共振(真趋势)",
-          "note": "5日/20日持仓比 1.16（5日变动 +10.4%），增量资金进场与趋势共振，确认度高。"
-        },
-        "term_structure": {
-          "available": false,
-          "score": 50,
-          "near_code": "LC2705",
-          "far_code": "",
-          "spread": null,
-          "roll_yield_pct": null,
-          "veto_dir": null,
-          "regime": "数据缺省(中性)",
-          "note": "碳酸锂跨月同日报价及流动性尚未核齐，月差不评分；避免将短月差年化后直接解释为现货短缺。"
-        },
-        "fundamentals": {
-          "available": false,
-          "stale": false,
-          "raw_score": 0.0,
-          "effective_score": 0.0,
-          "score": 50,
-          "regime": "未配置(中性)",
-          "updated_at": "",
-          "summary": "待核验：电池级现货、分环节库存/仓单、冶炼产量、正极排产、动力与储能需求。零分表示未评分，并非供需中性；未填假价格、未编造季节性。"
-        }
-      },
-      "modelDiff": "v11.6 多因子量化+自动换月：仅新浪单源返回 LC2705 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)。融合 LC2705 量价结构、持仓量共振、期限结构与基本面量化门控（2.5×ATR 吊灯止损 / R:R≥1.8）。 指定LC2705单合约，不与LC0主连混算、不自动换月；ER≥0.40、2.5×ATR为未校准保守初值，非盈利承诺。",
-      "facts": [
-        "2026-12-31 LC2705 最新收盘 86,200 元/吨（日涨跌 +0.72%，开 85,340 / 高 86,480 / 低 85,100）。",
-        "20 日通道 [79,700, 94,180]，当前位于 45% 分位，MA20=86,234，ATR20=2994.0。",
-        "数据质量校验：仅新浪单源返回 LC2705 有效数据（待复核） · 已合并新浪实时+东财实时(早盘实时)；合约乘数 1 单位/手。",
-        "碳酸锂专属波动：ATR20/价格=3.47%，ER20=0.024；1吨/手，最小变动20元/吨，一跳20元/手。涨跌幅为对昨收，并非交易所对昨结口径。",
-        "仅日盘、无夜盘；晨报沿用上一完整日盘，不能将夜间抓取时间当作新成交时间。跳空、连续封板和提保可能使止损无法按预设价成交。",
-        "库存须区分冶炼厂/下游/贸易环节与交易所仓单；仓单注销不等于实际消费，总库存下降也不自动代表电池级可交割货紧缺。",
-        "供给跟踪锂辉石进口与到岸成本、锂云母矿山环保/采矿政策、盐湖季节性产量、冶炼开工和检修；成本线不是硬底，停产传闻须核验。",
-        "需求区分磷酸铁锂/三元正极排产、动力/储能电芯、终端装机与出口；排产、出货和实际消耗不可等同。",
-        "LC2705对应2027年5月供需预期：检视节后复产、盐湖季节变化及订单兑现，不把当前淡旺季机械外推到五月。",
-        "基差使用同日同口径含税电池级现货减LC2705；工碳/电碳等级、品牌、交割新规须区分。月差只反映曲线，不能单独证明缺货或产能过剩。",
-        "风险预算建议上限0.5%权益；一手风险加手续费和滑点超预算则0手，不因保证金较低而加杠杆。20%保证金仅测算假设，实际保证金、手续费、涨跌停和限仓以最新公告/期货公司为准。"
-      ],
-      "sources": [
-        {
-          "name": "广期所碳酸锂合约规格（非当日行情）",
-          "url": "http://www.gfex.com.cn/gfex/tsl/sspz.shtml"
-        },
-        {
-          "name": "广期所碳酸锂业务细则（LC2610及以后交割规则须留意）",
-          "url": "http://www.gfex.com.cn/gfex/pzxz/202307/1691b8534c2a489ebc84dba2215ca3de.shtml"
-        },
-        {
-          "name": "东方财富LC2705行情",
-          "url": "https://quote.eastmoney.com/qihuo/lc2705.html"
-        }
-      ]
     }
   ],
   "portfolio_risk": {
     "status": "warn",
-    "active_count": 3,
-    "raw_risk_pct": 3.0,
+    "active_count": 4,
+    "raw_risk_pct": 4.0,
     "recommended_risk_per_trade_pct": 0.75,
     "same_sector_warning": true,
     "event_window_count": 0,
     "alerts": [
-      "农畜系(生猪/鸡蛋)同向看空，建议合并风控 ≤1.5% 权益"
+      "原油联动(沥青/棕榈)同向看涨，建议合并风控 ≤1.5% 权益"
     ],
-    "summary": "组合敞口 3 个（理论风险 3.0%，建议单笔降至 ≤0.75%）· 风险提示：农畜系(生猪/鸡蛋)同向看空，建议合并风控 ≤1.5% 权益"
+    "summary": "组合敞口 4 个（理论风险 4.0%，建议单笔降至 ≤0.75%）· 风险提示：原油联动(沥青/棕榈)同向看涨，建议合并风控 ≤1.5% 权益"
   },
   "source_monitor": {
     "has_alert": true,
     "changed": [
-      "碳酸锂(新浪LC2705→新浪单源)"
+      "焦煤(东方财富 JM2705 15:00官收（1,394.5 / +1.64% / 持仓38.77万手 +2,766）→新浪+东财双源)",
+      "螺纹钢(东方财富 RB2705 15:00官收（2,946 / +0.20% / 持仓186.0万手 -2.833万）→新浪+东财双源)",
+      "沥青(东方财富 BU2706 15:00官收（4,181 / +3.80% / 持仓2.196万 +809）+ 新浪 SC2703（565.3 / +1.38%）→新浪+东财双源)",
+      "棕榈油(新浪财经 P2705 15:00官收（9,596 / +2.01% / 持仓66.49万手 / 成交86.88万手）→新浪+东财双源)",
+      "生猪(新浪财经 LH2703 15:00官收（8,300 / -1.83% / 持仓35.97万手）+ 东方财富 LH2705/09→新浪+东财双源)",
+      "鸡蛋(新浪财经 JD2706 15:00官收（2,719 / +0.15% / 持仓7.90万手 / 成交1.03万手）→新浪+东财双源)"
     ],
-    "degraded": [
-      "焦煤(单源降级)",
-      "螺纹钢(单源降级)",
-      "沥青(单源降级)",
-      "棕榈油(单源降级)",
-      "生猪(单源降级)",
-      "鸡蛋(单源降级)",
-      "碳酸锂(单源降级)"
-    ],
+    "degraded": [],
     "lagging": [],
     "failed": [],
-    "summary": "数据源变动：碳酸锂(新浪LC2705→新浪单源)；非双源状态：焦煤(单源降级)、螺纹钢(单源降级)、沥青(单源降级)、棕榈油(单源降级)、生猪(单源降级)、鸡蛋(单源降级)、碳酸锂(单源降级)"
+    "summary": "数据源变动：焦煤(东方财富 JM2705 15:00官收（1,394.5 / +1.64% / 持仓38.77万手 +2,766）→新浪+东财双源)、螺纹钢(东方财富 RB2705 15:00官收（2,946 / +0.20% / 持仓186.0万手 -2.833万）→新浪+东财双源)、沥青(东方财富 BU2706 15:00官收（4,181 / +3.80% / 持仓2.196万 +809）+ 新浪 SC2703（565.3 / +1.38%）→新浪+东财双源)、棕榈油(新浪财经 P2705 15:00官收（9,596 / +2.01% / 持仓66.49万手 / 成交86.88万手）→新浪+东财双源)、生猪(新浪财经 LH2703 15:00官收（8,300 / -1.83% / 持仓35.97万手）+ 东方财富 LH2705/09→新浪+东财双源)、鸡蛋(新浪财经 JD2706 15:00官收（2,719 / +0.15% / 持仓7.90万手 / 成交1.03万手）→新浪+东财双源)"
   },
   "latest_bar_date": "2026-12-31",
-  "session_label": "早盘实时"
+  "session_label": "15:00 日盘收"
 }
