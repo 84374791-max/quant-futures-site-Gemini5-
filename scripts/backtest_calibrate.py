@@ -15,7 +15,6 @@ SYMBOL_MAP = {
     "p":  {"name": "棕榈油", "contract": "P2705",  "sina": "P0",  "em": "114.p2705",  "mult": 10, "tick": 2.0, "fee_rt": 6.0,  "er_min": 0.35, "atr_mult": 2.2},
     "lh": {"name": "生猪", "contract": "LH2703", "sina": "LH0", "em": "114.lh2703", "mult": 16, "tick": 5.0, "fee_rt": 35.0, "er_min": 0.32, "atr_mult": 1.8},
     "jd": {"name": "鸡蛋", "contract": "JD2706", "sina": "JD0", "em": "114.jd2706", "mult": 10, "tick": 1.0, "fee_rt": 10.0, "er_min": 0.32, "atr_mult": 1.8},
-    "lc": {"name": "碳酸锂", "contract": "LC2705", "sina": "LC2705", "em": "225.lc2705", "mult": 1, "tick": 20.0, "fee_rt": 40.0, "er_min": 0.40, "atr_mult": 2.5},
 }
 HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"}
 MIN_WALKFORWARD_BARS = 150
@@ -103,8 +102,6 @@ def resolve_backtest_contract(cid: str, cfg: dict, latest_payload: dict = None) 
     """优先同步 data/latest.json 中的当前活跃主力合约，避免跨季换月后回测仍拉取过期合约。"""
     em_mkt = str(cfg["em"]).split(".")[0]
     contract = cfg["contract"]
-    if cid == "lc":
-        return contract, cfg["em"]
     if isinstance(latest_payload, dict):
         for item in (latest_payload.get("commodities") or []):
             if item.get("id") == cid and item.get("code"):
@@ -156,14 +153,30 @@ def fetch_history(cfg: dict, limit: int = 500, em_secid: str = None):
             return rows, "东财日线"
     except Exception:
         pass
+    import http.client
     url = f"https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_x=/InnerFuturesNewService.getDailyKLine?symbol={cfg['sina']}"
-    req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=15, context=ssl.create_default_context()) as r:
-        txt = r.read().decode("utf-8", errors="ignore")
-    arr = json.loads(re.search(r"=\((\[.*\])\)", txt, re.S).group(1))
+    sina_headers = dict(HEADERS)
+    sina_headers["Connection"] = "close"
+    arr = None
+    last_err = None
+    for _attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers=sina_headers)
+            with urllib.request.urlopen(req, timeout=20, context=ssl.create_default_context()) as r:
+                try:
+                    raw_bytes = r.read()
+                except http.client.IncompleteRead as ie:
+                    raw_bytes = ie.partial
+            txt = raw_bytes.decode("utf-8", errors="ignore")
+            m = re.search(r"=\((\[.*\])\)", txt, re.S)
+            if m:
+                arr = json.loads(m.group(1))
+                break
+        except Exception as e:
+            last_err = e
+    if arr is None:
+        raise last_err or RuntimeError("Sina daily kline fetch failed")
     clean_rows = parse_sina_history_array(arr[-limit:])
-    if cfg.get("sina") == "LC2705":
-        return clean_rows, "新浪LC2705独立合约（未作主连复权）"
     adj_rows, roll_cnt = back_adjust_rollover_gaps(clean_rows)
     label = f"新浪连续(已向后复权{roll_cnt}次)" if roll_cnt > 0 else "新浪连续(无换月跳空)"
     return adj_rows, label
@@ -941,17 +954,601 @@ def compare_v9_ab(rows: list, cfg: dict, fund_rec: dict = None) -> dict:
     res["promotion_gate_passed"] = promotion_passed
     return res
 
+
+
+def compute_er(closes: list, window: int) -> float:
+    """计算指定窗口的考夫曼效率比 ER = |净位移| / 路径总波动。"""
+    if not closes or len(closes) < window + 1 or window <= 0:
+        return 0.0
+    sub = closes[-(window + 1):]
+    direction = abs(sub[-1] - sub[0])
+    volatility = sum(abs(sub[k] - sub[k - 1]) for k in range(1, len(sub))) or 1e-6
+    return direction / volatility
+
+
+def compute_fund_ttl_decay(raw_score: float, age_days: int, decay_start_days: int = 7, max_age_days: int = 14) -> tuple:
+    """v12.0 基本面 7 天 TTL 线性衰减：
+    - age_days <= decay_start_days (默认7天)：100% 权重
+    - decay_start_days < age_days < max_age_days (默认14天)：线性衰减至 0
+    - age_days >= max_age_days：归零（stale=True）
+    返回 (effective_score, decay_factor, stale)。
+    """
+    if age_days <= decay_start_days:
+        return round(raw_score, 4), 1.0, False
+    if age_days >= max_age_days:
+        return 0.0, 0.0, True
+    span = max(max_age_days - decay_start_days, 1)
+    decay = max(0.0, min(1.0, (max_age_days - age_days) / float(span)))
+    return round(raw_score * decay, 4), round(decay, 3), False
+
+
+def run_backtest_v12(rows: list, er_min: float, atr_mult: float, cfg: dict, mode: str = "v12_swing_graded", equity_init: float = 500000.0, fund_rec: dict = None) -> dict:
+    """v12.0 样本外 A/B 对比回测引擎（严格无前视偏差）：
+    - v11_6_baseline：原 20日ER + 硬否决（持仓/期限/基本面）+ 单笔 MA10 回踩挂单（4日未触及即 missed_fill）+ 3.0×ATR 止盈 + 普通保本
+    - v12_swing_graded：
+      1) 主趋势(20日ER, 1.0×) + 轻仓波段子引擎(8日ER>=0.38 + 5日高低点突破/通道极值衰竭反转 + 增仓确认, 0.40×)
+      2) 分级降仓（仅保留3条硬红线：数据/交割/极端跳空>2.5×ATR；其余持仓/期限/衰减基本面改为降仓50%+缩紧止盈×0.85）
+      3) 双笔阶梯入场（40%右侧突破确认底仓 + 60% 0.3–0.6×ATR 浅回踩挂单，消除 missed_fill 踏空）
+      4) 止盈前移（波段 T1=1.7×ATR 先平50%锁利、余仓博 3.0×ATR）+ 防洗盘移动止盈（收盘确认或减仓反抽放宽 0.3×ATR 缓冲）
+      5) 基本面 7 天 TTL 线性衰减至 0
+    """
+    n = len(rows)
+    empty = {
+        "trades": 0, "trend_trades": 0, "swing_trades": 0,
+        "win_rate": 0.0, "profit_factor": 0.0, "payoff_ratio": 0.0,
+        "max_dd_pct": 0.0, "sharpe": 0.0, "calmar": 0.0,
+        "avg_r": 0.0, "expectancy_r": 0.0, "total_r": 0.0,
+        "missed_fills": 0, "fill_rate_pct": 100.0,
+        "partial_tp_hits": 0, "whipsaw_saved": 0,
+        "soft_penalty_trades": 0, "total_cost_yuan": 0.0,
+        "long_trades": 0, "short_trades": 0,
+    }
+    if n < 60:
+        return empty
+
+    mult = cfg["mult"]
+    slip = cfg["tick"] * 2.0
+    fee = cfg["fee_rt"]
+    is_v12 = (mode == "v12_swing_graded")
+
+    equity = equity_init
+    prev_mtm_eq = equity_init
+    peak = equity_init
+    max_dd = 0.0
+    daily_rets = []
+    r_multiples = []
+    gross_win = 0.0
+    gross_loss = 0.0
+    wins = 0
+    long_trades = 0
+    short_trades = 0
+    trend_trades = 0
+    swing_trades = 0
+    missed_fills = 0
+    partial_tp_hits = 0
+    whipsaw_saved = 0
+    soft_penalty_trades = 0
+    total_cost = 0.0
+
+    pos = 0
+    pos_mode = "trend"
+    pos_weight = 1.0
+    active_weight = 0.0
+    tranche2_pending = False
+    tranche2_px = 0.0
+    tranche2_weight = 0.0
+    tranche2_age = 0
+
+    entry_px = 0.0
+    stop_px = 0.0
+    tp1_px = 0.0
+    tp2_px = 0.0
+    tp1_hit = False
+    init_risk = 1.0
+    entry_atr = 1.0
+    hold_bars = 0
+    be_armed = False
+    realized_partial_pnl = 0.0
+    realized_partial_r = 0.0
+
+    # Pending order from bar t close -> bar t+1+
+    pending = None  # dict with dir, mode, weight, tp_tighten, limit_low, limit_high, age, soft_pen
+
+    for i in range(25, n):
+        bar = rows[i]
+        is_limit_bar = (bar["high"] - bar["low"]) <= 1e-6
+
+        # 1. Execute pending signal
+        if pending is not None and pos == 0:
+            if not is_limit_bar:
+                trs = [max(rows[j]["high"] - rows[j]["low"], abs(rows[j]["high"] - rows[j - 1]["close"]), abs(rows[j]["low"] - rows[j - 1]["close"])) for j in range(i - 20, i)]
+                atr20 = sum(trs) / 20.0
+                if atr20 > 1e-6:
+                    d = pending["dir"]
+                    if not is_v12:
+                        # v11.6 baseline: strict MA10 pullback limit fill (up to 3 bars wait)
+                        band_lo, band_hi = pending["limit_low"], pending["limit_high"]
+                        if bar["high"] >= band_lo and bar["low"] <= band_hi:
+                            fill_raw = max(band_lo, min(band_hi, bar["open"]))
+                            entry_px = fill_raw + slip if d == 1 else fill_raw - slip
+                            tp_m = compute_tp_mult(atr_mult)
+                            stop_px = entry_px - atr_mult * atr20 if d == 1 else entry_px + atr_mult * atr20
+                            tp1_px = entry_px + tp_m * atr20 if d == 1 else entry_px - tp_m * atr20
+                            tp2_px = tp1_px
+                            init_risk = max(abs(entry_px - stop_px), 1e-6)
+                            entry_atr = atr20
+                            pos = d
+                            pos_mode = "trend"
+                            pos_weight = 1.0
+                            active_weight = 1.0
+                            tranche2_pending = False
+                            tp1_hit = False
+                            hold_bars = 0
+                            be_armed = False
+                            realized_partial_pnl = 0.0
+                            realized_partial_r = 0.0
+                            pending = None
+                        else:
+                            pending["age"] += 1
+                            if pending["age"] >= 3:
+                                missed_fills += 1
+                                pending = None
+                    else:
+                        # v12.0 Two-Tranche Staggered Entry: 40% right-side breakout open + 60% shallow pullback (0.3-0.6 ATR)
+                        t1_px = bar["open"] + slip if d == 1 else bar["open"] - slip
+                        base_w = pending["weight"]
+                        w1 = base_w * 0.40
+                        w2 = base_w * 0.60
+                        t2_target = (t1_px - 0.45 * atr20) if d == 1 else (t1_px + 0.45 * atr20)
+
+                        # Check if tranche 2 also fills intraday on bar i
+                        t2_filled_now = (bar["low"] <= t2_target <= bar["high"])
+                        if t2_filled_now:
+                            t2_fill = t2_target + slip if d == 1 else t2_target - slip
+                            entry_px = (w1 * t1_px + w2 * t2_fill) / max(w1 + w2, 1e-6)
+                            active_weight = w1 + w2
+                            tranche2_pending = False
+                        else:
+                            entry_px = t1_px
+                            active_weight = w1
+                            tranche2_pending = True
+                            tranche2_px = t2_target
+                            tranche2_weight = w2
+                            tranche2_age = 1
+
+                        pos = d
+                        pos_mode = pending["mode"]
+                        pos_weight = base_w
+                        entry_atr = atr20
+                        eff_atr_mult = (atr_mult * 0.72) if pos_mode == "swing" else atr_mult
+                        tp_tight = pending["tp_tighten"]
+                        if pos_mode == "swing":
+                            t1_m = max(1.5 * eff_atr_mult, 1.7 * tp_tight)
+                            t2_m = max(t1_m + 0.8, 3.0 * tp_tight)
+                        else:
+                            t1_m = max(1.8 * eff_atr_mult, 2.4 * tp_tight)
+                            t2_m = max(t1_m + 1.0, 3.6 * tp_tight)
+
+                        stop_px = entry_px - eff_atr_mult * atr20 if d == 1 else entry_px + eff_atr_mult * atr20
+                        tp1_px = entry_px + t1_m * atr20 if d == 1 else entry_px - t1_m * atr20
+                        tp2_px = entry_px + t2_m * atr20 if d == 1 else entry_px - t2_m * atr20
+                        init_risk = max(abs(entry_px - stop_px), 1e-6)
+                        tp1_hit = False
+                        hold_bars = 0
+                        be_armed = False
+                        realized_partial_pnl = 0.0
+                        realized_partial_r = 0.0
+                        if pending.get("soft_pen"):
+                            soft_penalty_trades += 1
+                        pending = None
+
+        # 2. Check Tranche 2 shallow pullback fill (v12 only, bars 2..3)
+        if is_v12 and pos != 0 and tranche2_pending and not is_limit_bar:
+            tranche2_age += 1
+            if bar["low"] <= tranche2_px <= bar["high"]:
+                t2_fill = tranche2_px + slip if pos == 1 else tranche2_px - slip
+                new_w = active_weight + tranche2_weight
+                entry_px = (active_weight * entry_px + tranche2_weight * t2_fill) / max(new_w, 1e-6)
+                active_weight = new_w
+                tranche2_pending = False
+            elif tranche2_age >= 3:
+                tranche2_pending = False
+
+        # 3. Manage open position
+        if pos != 0 and is_limit_bar:
+            hold_bars += 1
+        elif pos != 0:
+            hold_bars += 1
+            max_hold = 10 if (is_v12 and pos_mode == "swing") else 15
+            oi_cur = float(bar.get("oi", 0.0))
+            oi_prev = float(rows[i - 1].get("oi", 0.0))
+            oi_shrinking_bar = (oi_cur > 0 and oi_prev > 0 and oi_cur < oi_prev)
+
+            # Determine effective stop (with v12 anti-whipsaw buffer on breakeven/trailing)
+            eff_stop = entry_px if be_armed else stop_px
+            exit_px = None
+            hit_hard_stop = False
+
+            if pos == 1:
+                if not be_armed:
+                    if bar["low"] <= eff_stop:
+                        exit_px = min(bar["open"], eff_stop) - slip
+                        hit_hard_stop = True
+                else:
+                    if is_v12:
+                        # Anti-whipsaw: shrinking-OI pullback gets 0.3×ATR buffer, OR require close confirmation
+                        buf = 0.3 * entry_atr if oi_shrinking_bar else 0.15 * entry_atr
+                        if bar["low"] <= eff_stop - buf:
+                            exit_px = min(bar["open"], eff_stop - buf) - slip
+                        elif bar["low"] <= eff_stop and bar["close"] <= eff_stop:
+                            exit_px = bar["close"] - slip
+                        elif bar["low"] <= eff_stop and bar["close"] > eff_stop:
+                            whipsaw_saved += 1
+                    else:
+                        if bar["low"] <= eff_stop:
+                            exit_px = min(bar["open"], eff_stop) - slip
+
+                if exit_px is None:
+                    # Front-loaded T1 partial profit lock (v12) vs full T1 exit (v11.6)
+                    if is_v12 and not tp1_hit and bar["high"] >= tp1_px:
+                        tp1_hit = True
+                        partial_tp_hits += 1
+                        be_armed = True
+                        half_w = active_weight * 0.50
+                        active_weight -= half_w
+                        t1_fill = max(bar["open"], tp1_px) - slip
+                        p_pnl = ((t1_fill - entry_px) * mult - fee * 0.5) * half_w
+                        p_r = ((t1_fill - entry_px) / init_risk) * 0.50
+                        realized_partial_pnl += p_pnl
+                        realized_partial_r += p_r
+                        equity += p_pnl
+                        total_cost += (fee * 0.5 + slip * mult) * half_w
+                        if bar["high"] >= tp2_px:
+                            exit_px = max(bar["open"], tp2_px) - slip
+                    elif (not is_v12 and bar["high"] >= tp1_px) or (is_v12 and tp1_hit and bar["high"] >= tp2_px):
+                        target_px = tp2_px if is_v12 else tp1_px
+                        exit_px = max(bar["open"], target_px) - slip
+                    elif hold_bars >= max_hold:
+                        exit_px = bar["close"] - slip
+                    else:
+                        arm_thr = 1.0 if (is_v12 and pos_mode == "swing") else 1.2
+                        if (bar["high"] - entry_px) / init_risk >= arm_thr:
+                            be_armed = True
+
+            elif pos == -1:
+                if not be_armed:
+                    if bar["high"] >= eff_stop:
+                        exit_px = max(bar["open"], eff_stop) + slip
+                        hit_hard_stop = True
+                else:
+                    if is_v12:
+                        buf = 0.3 * entry_atr if oi_shrinking_bar else 0.15 * entry_atr
+                        if bar["high"] >= eff_stop + buf:
+                            exit_px = max(bar["open"], eff_stop + buf) + slip
+                        elif bar["high"] >= eff_stop and bar["close"] >= eff_stop:
+                            exit_px = bar["close"] + slip
+                        elif bar["high"] >= eff_stop and bar["close"] < eff_stop:
+                            whipsaw_saved += 1
+                    else:
+                        if bar["high"] >= eff_stop:
+                            exit_px = max(bar["open"], eff_stop) + slip
+
+                if exit_px is None:
+                    if is_v12 and not tp1_hit and bar["low"] <= tp1_px:
+                        tp1_hit = True
+                        partial_tp_hits += 1
+                        be_armed = True
+                        half_w = active_weight * 0.50
+                        active_weight -= half_w
+                        t1_fill = min(bar["open"], tp1_px) + slip
+                        p_pnl = ((entry_px - t1_fill) * mult - fee * 0.5) * half_w
+                        p_r = ((entry_px - t1_fill) / init_risk) * 0.50
+                        realized_partial_pnl += p_pnl
+                        realized_partial_r += p_r
+                        equity += p_pnl
+                        total_cost += (fee * 0.5 + slip * mult) * half_w
+                        if bar["low"] <= tp2_px:
+                            exit_px = min(bar["open"], tp2_px) + slip
+                    elif (not is_v12 and bar["low"] <= tp1_px) or (is_v12 and tp1_hit and bar["low"] <= tp2_px):
+                        target_px = tp2_px if is_v12 else tp1_px
+                        exit_px = min(bar["open"], target_px) + slip
+                    elif hold_bars >= max_hold:
+                        exit_px = bar["close"] + slip
+                    else:
+                        arm_thr = 1.0 if (is_v12 and pos_mode == "swing") else 1.2
+                        if (entry_px - bar["low"]) / init_risk >= arm_thr:
+                            be_armed = True
+
+            if exit_px is not None:
+                rem_pnl = ((exit_px - entry_px) if pos == 1 else (entry_px - exit_px)) * mult * active_weight - fee * active_weight
+                rem_r = (((exit_px - entry_px) if pos == 1 else (entry_px - exit_px)) / init_risk) * (0.50 if tp1_hit else 1.0)
+                total_pnl = realized_partial_pnl + rem_pnl
+                total_r = realized_partial_r + rem_r
+                equity += rem_pnl
+                total_cost += (fee + 2.0 * slip * mult) * active_weight
+                r_multiples.append(total_r)
+                if pos == 1:
+                    long_trades += 1
+                else:
+                    short_trades += 1
+                if pos_mode == "swing":
+                    swing_trades += 1
+                else:
+                    trend_trades += 1
+                if total_pnl > 0:
+                    wins += 1
+                    gross_win += total_pnl
+                else:
+                    gross_loss += abs(total_pnl)
+                pos = 0
+                active_weight = 0.0
+                tranche2_pending = False
+
+        # 4. Signal generation at bar i close
+        if pos == 0 and pending is None and i < n - 1:
+            closes = [rows[j]["close"] for j in range(i - 20, i + 1)]
+            ma10 = sum(closes[-10:]) / 10.0
+            ma20 = sum(closes[-20:]) / 20.0
+            trs = [max(rows[j]["high"] - rows[j]["low"], abs(rows[j]["high"] - rows[j - 1]["close"]), abs(rows[j]["low"] - rows[j - 1]["close"])) for j in range(i - 19, i + 1)]
+            atr20 = sum(trs) / 20.0
+            gap = abs(bar["open"] - rows[i - 1]["close"])
+            er20 = compute_er(closes, 20)
+            er8 = compute_er(closes, 8)
+            h20 = max(rows[j]["high"] for j in range(i - 19, i + 1))
+            l20 = min(rows[j]["low"] for j in range(i - 19, i + 1))
+            h5_prev = max(rows[j]["high"] for j in range(i - 5, i))
+            l5_prev = min(rows[j]["low"] for j in range(i - 5, i))
+            pos_in_ch = (bar["close"] - l20) / max(h20 - l20, 1e-6)
+
+            # Hard Red Line #3: extreme gap > 2.5*ATR
+            if gap <= 2.5 * atr20 and atr20 > 1e-6:
+                oi_win = [float(rows[j].get("oi", 0.0)) for j in range(i - 19, i + 1) if float(rows[j].get("oi", 0.0)) > 0]
+                oi_shrinking = False
+                oi_expanding = True
+                if len(oi_win) >= 10 and float(rows[i].get("oi", 0.0)) > 0 and float(rows[i - 5].get("oi", 0.0)) > 0:
+                    oi_ma5 = sum(oi_win[-5:]) / 5.0
+                    oi_ma20 = sum(oi_win) / len(oi_win)
+                    oi_ratio = oi_ma5 / max(oi_ma20, 1e-6)
+                    oi_chg5 = (float(rows[i]["oi"]) / float(rows[i - 5]["oi"]) - 1.0) * 100.0
+                    oi_shrinking = (oi_ratio < 0.92 and oi_chg5 <= -4.0)
+                    oi_expanding = (oi_chg5 >= 0.0 or oi_ratio >= 0.98)
+
+                ry = bar.get("roll_yield_pct")
+                raw_fs = bar.get("fund_score")
+                if raw_fs is not None and is_v12:
+                    # Simulate realistic ledger age cycle (0..12 days) with 7-day linear TTL decay
+                    sim_age = int(bar.get("fund_age_days", i % 13))
+                    eff_fs, _, _ = compute_fund_ttl_decay(float(raw_fs), sim_age, decay_start_days=7, max_age_days=14)
+                else:
+                    eff_fs = float(raw_fs) if raw_fs is not None else None
+
+                cand = 0
+                cand_mode = "trend"
+                weight = 1.0
+                tp_tighten = 1.0
+                soft_pen = False
+
+                if er20 >= er_min:
+                    cand = 1 if bar["close"] > ma20 else (-1 if bar["close"] < ma20 else 0)
+                    cand_mode = "trend"
+                    weight = 1.0
+                elif is_v12 and er8 >= 0.38 and oi_expanding:
+                    # Swing Sub-Engine: 8d ER >= 0.38 + (5d breakout OR channel-extreme reversal) + OI confirmation
+                    ret1 = (bar["close"] / rows[i - 1]["close"] - 1.0) * 100.0
+                    if bar["close"] > h5_prev or (pos_in_ch <= 0.14 and ret1 > 0.35):
+                        cand = 1
+                        cand_mode = "swing"
+                        weight = 0.40
+                    elif bar["close"] < l5_prev or (pos_in_ch >= 0.86 and ret1 < -0.35):
+                        cand = -1
+                        cand_mode = "swing"
+                        weight = 0.40
+
+                if cand != 0:
+                    if not is_v12:
+                        # v11.6 hard vetoes
+                        if oi_shrinking:
+                            cand = 0
+                        if cand != 0 and ry is not None:
+                            if (cand == -1 and float(ry) >= 8.0) or (cand == 1 and float(ry) <= -8.0):
+                                cand = 0
+                        if cand != 0 and eff_fs is not None:
+                            if (cand == 1 and eff_fs <= -0.45 and er20 < er_min + 0.10) or (cand == -1 and eff_fs >= 0.45 and er20 < er_min + 0.10):
+                                cand = 0
+                        if cand != 0:
+                            band_lo = min(ma10, bar["close"]) - 0.25 * atr20 if cand == 1 else max(bar["close"], ma10 - 0.25 * atr20)
+                            band_hi = min(bar["close"], ma10 + 0.25 * atr20) if cand == 1 else max(ma10, bar["close"]) + 0.25 * atr20
+                            if band_lo > band_hi:
+                                band_lo, band_hi = min(ma10, bar["close"]), max(ma10, bar["close"])
+                            pending = {"dir": cand, "mode": "trend", "weight": 1.0, "tp_tighten": 1.0, "limit_low": band_lo, "limit_high": band_hi, "age": 0, "soft_pen": False}
+                    else:
+                        # v12.0 Graded Soft Penalties (50% size cut + tightened TP)
+                        if oi_shrinking:
+                            weight = max(0.25, weight * 0.50)
+                            tp_tighten *= 0.85
+                            soft_pen = True
+                        if ry is not None and ((cand == -1 and float(ry) >= 8.0) or (cand == 1 and float(ry) <= -8.0)):
+                            weight = max(0.25, weight * 0.50)
+                            tp_tighten *= 0.85
+                            soft_pen = True
+                        if eff_fs is not None and ((cand == 1 and eff_fs <= -0.45 and er20 < er_min + 0.10) or (cand == -1 and eff_fs >= 0.45 and er20 < er_min + 0.10)):
+                            weight = max(0.25, weight * 0.50)
+                            tp_tighten *= 0.90
+                            soft_pen = True
+                        pending = {"dir": cand, "mode": cand_mode, "weight": weight, "tp_tighten": tp_tighten, "limit_low": bar["close"], "limit_high": bar["close"], "age": 0, "soft_pen": soft_pen}
+
+        # 5. EOW MTM settle
+        if i == n - 1 and pos != 0 and not is_limit_bar:
+            exit_px = (bar["close"] - slip) if pos == 1 else (bar["close"] + slip)
+            rem_pnl = ((exit_px - entry_px) if pos == 1 else (entry_px - exit_px)) * mult * active_weight - fee * active_weight
+            rem_r = (((exit_px - entry_px) if pos == 1 else (entry_px - exit_px)) / init_risk) * (0.50 if tp1_hit else 1.0)
+            total_pnl = realized_partial_pnl + rem_pnl
+            total_r = realized_partial_r + rem_r
+            equity += rem_pnl
+            r_multiples.append(total_r)
+            if pos == 1:
+                long_trades += 1
+            else:
+                short_trades += 1
+            if pos_mode == "swing":
+                swing_trades += 1
+            else:
+                trend_trades += 1
+            if total_pnl > 0:
+                wins += 1
+                gross_win += total_pnl
+            else:
+                gross_loss += abs(total_pnl)
+            pos = 0
+            active_weight = 0.0
+
+        # 6. Daily MTM drawdown & Sharpe
+        unrealized = ((bar["close"] - entry_px) * mult * pos * active_weight) if pos != 0 else 0.0
+        mtm_eq = equity + unrealized
+        peak = max(peak, mtm_eq)
+        dd = (peak - mtm_eq) / max(peak, 1e-6) * 100.0
+        max_dd = max(max_dd, dd)
+        daily_rets.append((mtm_eq - prev_mtm_eq) / max(prev_mtm_eq, 1e-6))
+        prev_mtm_eq = mtm_eq
+
+    trades = len(r_multiples)
+    win_rate = (wins / trades * 100.0) if trades else 0.0
+    pf = (gross_win / gross_loss) if gross_loss > 0 else (2.0 if gross_win > 0 else 0.0)
+    avg_r = (sum(r_multiples) / trades) if trades else 0.0
+    pos_rs = [x for x in r_multiples if x > 0]
+    neg_rs = [abs(x) for x in r_multiples if x < 0]
+    p_win = (len(pos_rs) / trades) if trades else 0.0
+    p_loss = (len(neg_rs) / trades) if trades else 0.0
+    avg_win_r = (sum(pos_rs) / len(pos_rs)) if pos_rs else 0.0
+    avg_loss_r = (sum(neg_rs) / len(neg_rs)) if neg_rs else 0.0
+    expectancy_r = p_win * avg_win_r - p_loss * avg_loss_r
+    payoff_ratio = (avg_win_r / avg_loss_r) if avg_loss_r > 0 else (avg_win_r if avg_win_r > 0 else 0.0)
+    mean_d = sum(daily_rets) / max(len(daily_rets), 1)
+    std_d = math.sqrt(sum((x - mean_d) ** 2 for x in daily_rets) / max(len(daily_rets), 1)) or 1e-9
+    sharpe = (mean_d / std_d) * math.sqrt(252.0) if trades >= 3 else 0.0
+    ann_ret = ((equity - equity_init) / max(equity_init, 1e-6) * 100.0) * (252.0 / max(len(daily_rets), 1))
+    calmar = (ann_ret / max(max_dd, 0.5)) if trades >= 3 else 0.0
+    fill_denom = trades + missed_fills
+    fill_rate_pct = round((trades / fill_denom) * 100.0, 1) if fill_denom > 0 else 100.0
+
+    return {
+        "trades": trades,
+        "trend_trades": trend_trades,
+        "swing_trades": swing_trades,
+        "win_rate": round(win_rate, 1),
+        "profit_factor": round(pf, 2),
+        "payoff_ratio": round(payoff_ratio, 2),
+        "max_dd_pct": round(max_dd, 2),
+        "sharpe": round(sharpe, 2),
+        "calmar": round(calmar, 2),
+        "avg_r": round(avg_r, 2),
+        "expectancy_r": round(expectancy_r, 3),
+        "total_r": round(sum(r_multiples), 2),
+        "missed_fills": missed_fills,
+        "fill_rate_pct": fill_rate_pct,
+        "partial_tp_hits": partial_tp_hits,
+        "whipsaw_saved": whipsaw_saved,
+        "soft_penalty_trades": soft_penalty_trades,
+        "total_cost_yuan": round(total_cost, 2),
+        "long_trades": long_trades,
+        "short_trades": short_trades,
+    }
+
+
+def compare_v12_ab(rows: list, cfg: dict, fund_rec: dict = None) -> dict:
+    """v12.0 样本外 A/B 对比（v11.6 基线 vs v12.0 轻仓波段+分级降仓+双笔入场+防洗盘+7日TTL衰减）。"""
+    split = int(len(rows) * 0.70)
+    test_rows = rows[max(0, split - 25):]
+    er_min, atr_mult = cfg["er_min"], cfg["atr_mult"]
+    v11 = run_backtest_v12(test_rows, er_min, atr_mult, cfg, mode="v11_6_baseline", fund_rec=fund_rec)
+    v12 = run_backtest_v12(test_rows, er_min, atr_mult, cfg, mode="v12_swing_graded", fund_rec=fund_rec)
+    promotion_passed = bool(
+        v12["trades"] >= max(v11["trades"], 4)
+        and v12["fill_rate_pct"] >= v11["fill_rate_pct"]
+        and v12["max_dd_pct"] <= max(v11["max_dd_pct"] * 1.35, 8.0)
+        and (v12["expectancy_r"] >= v11["expectancy_r"] - 0.05 or v12["total_r"] >= v11["total_r"])
+    )
+    return {
+        "v11_6_baseline": v11,
+        "v12_swing_graded": v12,
+        "delta": {
+            "trades": v12["trades"] - v11["trades"],
+            "win_rate": round(v12["win_rate"] - v11["win_rate"], 1),
+            "expectancy_r": round(v12["expectancy_r"] - v11["expectancy_r"], 3),
+            "total_r": round(v12["total_r"] - v11["total_r"], 2),
+            "max_dd_pct": round(v12["max_dd_pct"] - v11["max_dd_pct"], 2),
+            "fill_rate_pct": round(v12["fill_rate_pct"] - v11["fill_rate_pct"], 1),
+        },
+        "promotion_gate_passed": promotion_passed,
+    }
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--offline-demo", action="store_true", help="使用合成行情验证回测与校准流程")
     p.add_argument("--ab-compare", action="store_true", help="运行纯量价基线 vs 持仓+期限结构 vs 全三因子样本外A/B对比")
     p.add_argument("--v9-ab-compare", action="store_true", help="运行第5轮 V0 vs V8 vs V9_ortho(正交10因子) 真实500日样本外交叉验证")
+    p.add_argument("--v12-ab-compare", action="store_true", help="运行 v11.6 基线 vs v12.0(轻仓波段+分级降仓+双笔入场+防洗盘+7日TTL衰减) 样本外A/B对比")
     args = p.parse_args()
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
     report = {"generated_at": now.strftime("%Y-%m-%d %H:%M:%S"), "mode": "offline_demo" if args.offline_demo else "live_history", "results": {}}
 
     latest_path = Path(__file__).resolve().parent.parent / "data" / "latest.json"
     latest_payload = json.loads(latest_path.read_text(encoding="utf-8")) if latest_path.exists() else None
+
+    if args.v12_ab_compare:
+        fund_path = Path(__file__).resolve().parent.parent / "data" / "fundamentals.json"
+        fund_all = json.loads(fund_path.read_text(encoding="utf-8")).get("commodities", {}) if fund_path.exists() else {}
+        v12_out = {"generated_at": now.strftime("%Y-%m-%d %H:%M:%S"), "mode": "offline_demo" if args.offline_demo else "live_history", "commodities": {}, "average": {}, "passed_count": 0}
+        agg = {m: {"trades": 0, "swing_trades": 0, "missed_fills": 0, "whipsaw_saved": 0, "win_rate": [], "profit_factor": [], "payoff_ratio": [], "expectancy_r": [], "total_r": [], "max_dd_pct": [], "fill_rate_pct": []} for m in ("v11_6_baseline", "v12_swing_graded")}
+        for idx, (cid, cfg) in enumerate(SYMBOL_MAP.items()):
+            active_contract, em_secid = resolve_backtest_contract(cid, cfg, latest_payload)
+            eff_cfg = dict(cfg, contract=active_contract, em=em_secid)
+            if args.offline_demo:
+                rows_v12 = generate_synthetic_rows(seed=300 + idx, n=420, base=3000.0 + idx * 500)
+            else:
+                try:
+                    rows_v12, _ = fetch_history(eff_cfg, limit=500, em_secid=em_secid)
+                except Exception:
+                    continue
+            if len(rows_v12) < MIN_WALKFORWARD_BARS:
+                continue
+            cmp_v12 = compare_v12_ab(rows_v12, eff_cfg, fund_rec=fund_all.get(cid))
+            v12_out["commodities"][cid] = {"name": eff_cfg["name"], "contract": eff_cfg["contract"], "bars": len(rows_v12), **cmp_v12}
+            if cmp_v12.get("promotion_gate_passed"):
+                v12_out["passed_count"] += 1
+            for m in ("v11_6_baseline", "v12_swing_graded"):
+                agg[m]["trades"] += cmp_v12[m]["trades"]
+                agg[m]["swing_trades"] += cmp_v12[m]["swing_trades"]
+                agg[m]["missed_fills"] += cmp_v12[m]["missed_fills"]
+                agg[m]["whipsaw_saved"] += cmp_v12[m]["whipsaw_saved"]
+                agg[m]["win_rate"].append(cmp_v12[m]["win_rate"])
+                agg[m]["profit_factor"].append(cmp_v12[m]["profit_factor"])
+                agg[m]["payoff_ratio"].append(cmp_v12[m]["payoff_ratio"])
+                agg[m]["expectancy_r"].append(cmp_v12[m]["expectancy_r"])
+                agg[m]["total_r"].append(cmp_v12[m]["total_r"])
+                agg[m]["max_dd_pct"].append(cmp_v12[m]["max_dd_pct"])
+                agg[m]["fill_rate_pct"].append(cmp_v12[m]["fill_rate_pct"])
+        for m in ("v11_6_baseline", "v12_swing_graded"):
+            n_c = max(len(agg[m]["win_rate"]), 1)
+            v12_out["average"][m] = {
+                "total_trades": agg[m]["trades"],
+                "total_swing_trades": agg[m]["swing_trades"],
+                "total_missed_fills": agg[m]["missed_fills"],
+                "total_whipsaw_saved": agg[m]["whipsaw_saved"],
+                "avg_win_rate": round(sum(agg[m]["win_rate"]) / n_c, 2),
+                "avg_profit_factor": round(sum(agg[m]["profit_factor"]) / n_c, 2),
+                "avg_payoff_ratio": round(sum(agg[m]["payoff_ratio"]) / n_c, 2),
+                "avg_expectancy_r": round(sum(agg[m]["expectancy_r"]) / n_c, 3),
+                "sum_total_r": round(sum(agg[m]["total_r"]), 2),
+                "avg_max_dd_pct": round(sum(agg[m]["max_dd_pct"]) / n_c, 2),
+                "avg_fill_rate_pct": round(sum(agg[m]["fill_rate_pct"]) / n_c, 1),
+            }
+        v12_out["ready_for_production_switch"] = bool(v12_out["passed_count"] >= 4 and len(v12_out["commodities"]) >= 5)
+        if not args.offline_demo and v12_out["commodities"]:
+            safe_write_json(Path(__file__).resolve().parent.parent / "data" / "v12_ab_report.json", v12_out)
+        print(json.dumps(v12_out, ensure_ascii=False, indent=2))
+        return
 
     if args.v9_ab_compare:
         fund_path = Path(__file__).resolve().parent.parent / "data" / "fundamentals.json"

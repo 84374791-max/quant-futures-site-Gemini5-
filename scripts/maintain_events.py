@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""事件日历维护引擎 v11.6（按ID去重 + 时区归一化防崩 + 异常时间戳隔离 + 时间排序 + 过期归档 + 周度刷新提醒）"""
+"""事件日历维护引擎 v12.0（按ID去重 + 时区归一化防崩 + 异常时间戳隔离 + 时间排序 + 过期归档 + 周度刷新提醒）"""
 import datetime, json
 from pathlib import Path
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""独立量化系统 v11.6 自动化回归测试套件（零外部依赖，共 310 项核心校验）"""
+"""独立量化系统 v12.0 自动化回归测试套件（零外部依赖，共 310 项核心校验）"""
 import datetime, json, py_compile, re, sys, tempfile, unittest
 from pathlib import Path
 
@@ -230,7 +230,7 @@ class QuantSystemTests(unittest.TestCase):
     def test_22_latest_json_and_history_integrity(self):
         latest = json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))
         ids = [c["id"] for c in latest.get("commodities", [])]
-        self.assertEqual(ids, ["jm", "rb", "bu", "p", "lh", "jd", "lc"])
+        self.assertEqual(ids, ["jm", "rb", "bu", "p", "lh", "jd"])
         for c in latest["commodities"]:
             self.assertIn(c["mainSignal"], ("bull", "bear", "watch"))
             self.assertTrue(len(c.get("quantScores", [])) >= 4)
@@ -474,7 +474,7 @@ class QuantSystemTests(unittest.TestCase):
 
     def test_50_all_six_commodities_complete_display_fields(self):
         latest = json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(latest["commodities"]), len(au.SYMBOL_MAP))
+        self.assertEqual(len(latest["commodities"]), 6)
         for c in latest["commodities"]:
             for k in ("name", "code", "price", "mainSignal", "mainLabel", "quickTip", "timeframes"):
                 self.assertTrue(c.get(k), f"Missing {k} in {c.get('id')}")
@@ -753,9 +753,9 @@ class QuantSystemTests(unittest.TestCase):
 
     def test_90_v66_version_and_clean_footer_consistency(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertIn("独立量化 v11.6", html)
+        self.assertIn("独立量化 v12.0", html)
         self.assertEqual(html.count("CI门禁"), 1)
-        self.assertIn("v11.6", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
 
 
     def test_91_rollover_closes_orphan_open_signal_on_old_contract(self):
@@ -804,7 +804,7 @@ class QuantSystemTests(unittest.TestCase):
             self.assertLessEqual(st["win_rate_pct"], 100.0, cid)
 
     def test_94_v67_all_artifacts_synced_and_clean(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
         self.assertIn("rollover_exit", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
@@ -827,7 +827,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn('"by_commodity":', html)
 
     def test_98_v68_all_artifacts_synced_and_clean(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -871,7 +871,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("口径偏差", info["label"])
 
     def test_102_v69_all_artifacts_synced_and_102_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
         self.assertIn("def reconcile_dual_sources", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
@@ -891,7 +891,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("flex-wrap: wrap; justify-content: space-between;", html)
 
     def test_106_v70_all_artifacts_synced_and_106_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -931,7 +931,7 @@ class QuantSystemTests(unittest.TestCase):
             self.assertGreaterEqual(item["tradeParams"]["rrRatio"], 1.8)
 
     def test_110_v71_all_artifacts_synced_and_110_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
         self.assertIn("def normalize_entry_band", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
@@ -966,7 +966,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIsNone(au.check_event_window(evs, "rb", now_dt, hours_ahead=24))
 
     def test_114_v72_all_artifacts_synced_and_114_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1005,7 +1005,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertLess(wf.index("Post-update health gate"), wf.index("Commit updated data"))
 
     def test_118_v73_all_artifacts_synced_and_118_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1038,7 +1038,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("事件日历待更新", html)
 
     def test_122_v74_all_artifacts_synced_and_122_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1059,7 +1059,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertLess(idx_fresh - idx_remote, 350)
 
     def test_126_v75_all_artifacts_synced_and_126_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1083,7 +1083,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIsInstance(res["expectancy_r"], float)
 
     def test_130_v76_all_artifacts_synced_and_130_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1103,7 +1103,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn('flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0;', html)
 
     def test_134_v77_all_artifacts_synced_and_134_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1132,7 +1132,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("建议按半仓执行", html)
 
     def test_138_v78_all_artifacts_synced_and_138_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1151,7 +1151,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("24h高危事件窗口品种", html)
 
     def test_142_v79_all_artifacts_synced_and_142_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1189,7 +1189,7 @@ class QuantSystemTests(unittest.TestCase):
             self.assertTrue(any("Invalid riskPerLot/marginPerLot" in e for e in errs), errs)
 
     def test_146_v80_all_artifacts_synced_and_146_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1211,7 +1211,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(au.parse_em_liquidity_payload({"f47": -10, "f133": "-"}), 0.0)
 
     def test_150_v81_all_artifacts_synced_and_150_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1243,7 +1243,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(len(bt.sanitize_rows(dirty)), 1)
 
     def test_154_v82_all_artifacts_synced_and_154_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1271,7 +1271,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(cal["oos_passed_gate"], expected)
 
     def test_158_v83_all_artifacts_synced_and_158_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1293,7 +1293,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("c.priceDate.slice(5)", html)
 
     def test_162_v84_all_artifacts_synced_and_162_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1307,7 +1307,7 @@ class QuantSystemTests(unittest.TestCase):
             self.assertGreater(float(str(by_id[cid]["price"]).replace(",", "")), 0)
 
     def test_164_v85_all_artifacts_synced_and_164_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1327,7 +1327,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual((lo, hi), (9340.0, 9430.0))
 
     def test_168_v86_all_artifacts_synced_and_168_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
 
 
@@ -1432,10 +1432,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(out_pos["atr_mult"], 1.8)
 
     def test_173_v87_all_artifacts_synced_and_173_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_174_parse_sina_liquidity_text_valid_and_malformed(self):
@@ -1474,10 +1474,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(info["status"], "single_fallback")
 
     def test_178_v88_all_artifacts_synced_and_178_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
-        self.assertIn("v11.6", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
 
 
     def test_179_signal_history_records_entry_band_and_marks_entry_touched(self):
@@ -1535,11 +1535,11 @@ class QuantSystemTests(unittest.TestCase):
         self.assertLessEqual(s["fill_rate_pct"], 100.0)
 
     def test_183_v89_all_artifacts_synced_and_183_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
         self.assertIn("missed_fill", html)
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_184_ruler_renders_risk_reward_zones_and_rr_ratio(self):
@@ -1567,11 +1567,11 @@ class QuantSystemTests(unittest.TestCase):
         self.assertNotIn("08:30", html)
 
     def test_188_v90_all_artifacts_synced_and_188_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
-        self.assertIn("v11.6", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
 
 
     def _clone_site_to_tmp(self, td: str) -> Path:
@@ -1634,11 +1634,11 @@ class QuantSystemTests(unittest.TestCase):
             self.assertTrue(any("08:30" in e for e in errs), errs)
 
     def test_193_v91_all_artifacts_synced_and_193_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "health_check.py").read_text(encoding="utf-8"))
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "health_check.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_194_backtest_computes_calmar_ratio_field(self):
@@ -1684,11 +1684,11 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(res["max_consec_losses"], 0)
 
     def test_198_v92_all_artifacts_synced_and_198_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_199_webhook_payload_returns_none_when_all_watch_and_no_events(self):
@@ -1721,10 +1721,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("secrets.QUANT_WEBHOOK_URL", wf)
 
     def test_203_v93_all_artifacts_synced_and_203_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_204_drawer_section4_displays_calmar_consec_losses_and_baseline_status(self):
@@ -1750,10 +1750,10 @@ class QuantSystemTests(unittest.TestCase):
             self.assertIn(k, hist["summary"])
 
     def test_208_v94_all_artifacts_synced_and_208_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_209_maintain_events_handles_naive_and_utc_z_timestamps_without_crash(self):
@@ -1797,10 +1797,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(out["upcoming_count"], 1)
 
     def test_213_v95_all_artifacts_synced_and_213_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "maintain_events.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "maintain_events.py").read_text(encoding="utf-8"))
 
 
     def test_214_walk_forward_insufficient_bars_guard_keeps_defaults(self):
@@ -1830,10 +1830,10 @@ class QuantSystemTests(unittest.TestCase):
             self.assertFalse(cal["insufficient_bars"])
 
     def test_218_v96_all_artifacts_synced_and_218_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
 
 
     def test_219_sanitize_rows_filters_decimal_shift_spike_outlier(self):
@@ -1870,10 +1870,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn('encoding="gb18030"', src)
 
     def test_223_v97_all_artifacts_synced_and_223_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_224_signal_history_gap_piercing_stop_records_worse_than_minus_1r_long(self):
@@ -1931,7 +1931,7 @@ class QuantSystemTests(unittest.TestCase):
             self.assertAlmostEqual(h1["summary"]["max_drawdown_r"], 2.2)
 
     def test_228_v98_all_artifacts_synced_and_228_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
         self.assertIn("max_drawdown_r", (ROOT / "data" / "signal_history.json").read_text(encoding="utf-8"))
@@ -1957,10 +1957,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("marginMult: 1.25", html)
 
     def test_233_v99_all_artifacts_synced_and_233_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_234_health_check_allows_live_rollover_and_validates_inline_ids(self):
@@ -1999,18 +1999,18 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIsNotNone(m)
         html_by_id = {c["id"]: c for c in json.loads(m.group(1))}
         json_by_id = {c["id"]: c for c in json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["commodities"]}
-        self.assertEqual(set(html_by_id.keys()), set(au.SYMBOL_MAP))
-        self.assertEqual(set(json_by_id.keys()), set(au.SYMBOL_MAP))
+        self.assertEqual(set(html_by_id.keys()), {"jm", "rb", "bu", "p", "lh", "jd"})
+        self.assertEqual(set(json_by_id.keys()), {"jm", "rb", "bu", "p", "lh", "jd"})
         for cid in ("jm", "rb", "bu", "p", "lh", "jd"):
             self.assertRegex(str(html_by_id[cid]["code"]), r"^[A-Z]{1,2}\d{4}$")
             self.assertRegex(str(json_by_id[cid]["code"]), r"^[A-Z]{1,2}\d{4}$")
             datetime.date.fromisoformat(json_by_id[cid]["priceDate"])
 
     def test_238_v100_all_artifacts_synced_and_238_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "health_check.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "health_check.py").read_text(encoding="utf-8"))
 
 
     def test_239_backtest_sanitize_rows_filters_decimal_shift_before_rollover_adjust(self):
@@ -2044,10 +2044,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(res["total_cost_yuan"], 0.0)
 
     def test_243_v101_all_artifacts_synced_and_243_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
 
 
     def test_244_fetch_crude_context_rejects_dual_mismatch_and_falls_back_to_next_contract(self):
@@ -2110,10 +2110,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(cands, ["SC2702", "SC2703", "SC2704"])
 
     def test_248_v102_all_artifacts_synced_and_248_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_249_by_commodity_computes_per_symbol_profit_factor_and_expectancy_r(self):
@@ -2152,10 +2152,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("bc.profit_factor", html)
 
     def test_253_v103_all_artifacts_synced_and_253_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_254_css_includes_focus_visible_accessibility_ring(self):
@@ -2176,10 +2176,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn(".detail-btn:active, .filter-chip:active", html)
 
     def test_258_v104_all_artifacts_synced_and_258_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_259_portfolio_risk_halves_recommended_risk_on_24h_event_window(self):
@@ -2224,10 +2224,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(pr["event_window_count"], 0)
 
     def test_263_v105_all_artifacts_synced_and_263_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_264_walk_forward_outputs_pf_retention_ratio(self):
@@ -2254,10 +2254,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("Ret=", src)
 
     def test_268_v106_all_artifacts_synced_and_268_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
 
 
     def test_269_reconcile_dual_sources_prefers_deeper_history_when_same_date_agrees(self):
@@ -2297,10 +2297,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(info["status"], "dual_mismatch")
 
     def test_273_v107_all_artifacts_synced_and_273_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_274_signal_history_computes_max_consec_losses_and_current_loss_streak(self):
@@ -2360,10 +2360,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("current_loss_streak", hist["summary"])
 
     def test_278_v108_all_artifacts_synced_and_278_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_279_frontend_portfolio_risk_mirrors_24h_event_half_size_rule(self):
@@ -2390,10 +2390,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertNotIn("cdn.jsdelivr.net", html)
 
     def test_283_v109_all_artifacts_synced_and_283_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_284_validate_trade_levels_rejects_negative_zero_nan_and_inf(self):
@@ -2432,10 +2432,10 @@ class QuantSystemTests(unittest.TestCase):
                 self.assertGreaterEqual(b["max"], max(b["entryLow"], b["entryHigh"], b["stop"], b["tp"]))
 
     def test_288_v110_all_artifacts_synced_and_288_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "health_check.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "health_check.py").read_text(encoding="utf-8"))
 
 
     def _make_trend_rows(self, direction: str, base: float = 8800.0, step: float = 18.0, n: int = 30):
@@ -2482,10 +2482,10 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn('{"bu", "p"} & targets', src)
 
     def test_293_v111_all_artifacts_synced_and_293_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "auto_update.py").read_text(encoding="utf-8"))
 
 
     def test_294_backtest_outputs_payoff_ratio_and_long_short_trade_counts(self):
@@ -2515,15 +2515,15 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(oos["long_trades"] + oos["short_trades"], oos["trades"])
 
     def test_298_v112_all_artifacts_synced_and_298_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"\d+项CI门禁")
-        self.assertIn("v11.6", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
+        self.assertIn("v12.0", (ROOT / "scripts" / "backtest_calibrate.py").read_text(encoding="utf-8"))
 
 
-    def test_299_workflow_uses_weekday_0400_1900_cst_and_no_weekend_cron(self):
+    def test_299_workflow_uses_weekday_0830_1300_2030_cst_and_no_weekend_cron(self):
         wf = (ROOT / ".github" / "workflows" / "auto-update.yml").read_text(encoding="utf-8")
-        for expr in ("0 20 * * 1-5", "0 11 * * 1-5"):
+        for expr in ("30 0 * * 1-5", "5 5 * * 1-5", "15 7 * * 1-5", "15 15 * * 1-5"):
             self.assertIn(expr, wf)
         self.assertNotIn("* * 6", wf)
         self.assertNotIn("* * 0", wf)
@@ -2580,7 +2580,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertIn("数据源预警", body["content"]["text"])
 
     def test_305_v114_frontend_source_alert_banner_and_305_gates(self):
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn("sourceAlertBar", html)
         self.assertIn("数据源变动/降级预警", html)
@@ -2637,7 +2637,7 @@ class QuantSystemTests(unittest.TestCase):
         self.assertFalse(info3["merged"])
         self.assertEqual(len(merged3), 2)
 
-    def test_308_v115_session_labels_and_two_session_workflow_crons(self):
+    def test_308_v115_session_labels_and_four_session_workflow_crons(self):
         tz8 = datetime.timezone(datetime.timedelta(hours=8))
         self.assertEqual(au.infer_session_label(datetime.datetime(2026, 12, 10, 8, 35, tzinfo=tz8), True), "隔夜夜盘收")
         self.assertEqual(au.infer_session_label(datetime.datetime(2026, 12, 10, 13, 5, tzinfo=tz8), True), "午盘收")
@@ -2646,15 +2646,15 @@ class QuantSystemTests(unittest.TestCase):
         self.assertEqual(au.infer_session_label(datetime.datetime(2026, 12, 10, 23, 15, tzinfo=tz8), False), "15:00 日盘收")
 
         yml = (ROOT / ".github" / "workflows" / "auto-update.yml").read_text(encoding="utf-8")
-        for cron_expr in ("0 20 * * 1-5", "0 11 * * 1-5"):
+        for cron_expr in ("30 0 * * 1-5", "5 5 * * 1-5", "15 7 * * 1-5", "15 15 * * 1-5"):
             self.assertIn(cron_expr, yml)
 
     def test_309_v115_frontend_session_freshness_guard(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn("function getExpectedLatestSession(", html)
         self.assertIn("数据时效预警", html)
-        self.assertIn("独立量化 v11.6", html)
-        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v11.6")
+        self.assertIn("独立量化 v12.0", html)
+        self.assertEqual(json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["model_version"], "v12.0")
 
 
 
@@ -2903,18 +2903,22 @@ class TestMultiFactorUpgrade(unittest.TestCase):
         cfg = au.SYMBOL_MAP["jm"]
         vinfo = {"status": "dual_ok", "label": "双源一致", "detail": "测试双源一致", "src": "新浪+东财"}
 
-        # 1) 减仓虚破拦截
+        # 1) v12.0 减仓虚破改为分级降仓 50% + 缩紧止盈（不再一刀切空仓）
         item1 = {"id": "jm", "name": "焦煤", "code": "JM2705"}
         au.quant_evaluate(item1, self._make_trend_rows("bull", "shrink"), vinfo, cfg, active_contract="JM2705")
-        self.assertEqual(item1["mainSignal"], "watch")
+        self.assertEqual(item1["mainSignal"], "bull")
+        self.assertEqual(item1["tradeParams"]["sizeMult"], 0.5)
+        self.assertTrue(any("持仓量" in s for s in item1["tradeParams"]["softPenalties"]))
         self.assertIn("持仓量", item1["actionSummary"])
         self.assertEqual(len(item1["quantScores"]), 7)
 
-        # 2) 深度Back拦截逆势做空
+        # 2) v12.0 深度Back逆势做空改为半仓降仓 + 缩紧止盈目标
         item2 = {"id": "jm", "name": "焦煤", "code": "JM2705"}
         ts_back = au.compute_term_structure(1100.0, 1050.0, 4, "JM2705", "JM2709")
         au.quant_evaluate(item2, self._make_trend_rows("bear", "expand"), vinfo, cfg, active_contract="JM2705", term_ctx=ts_back)
-        self.assertEqual(item2["mainSignal"], "watch")
+        self.assertEqual(item2["mainSignal"], "bear")
+        self.assertEqual(item2["tradeParams"]["sizeMult"], 0.5)
+        self.assertTrue(any("期限结构" in s for s in item2["tradeParams"]["softPenalties"]))
         self.assertIn("期限结构", item2["actionSummary"])
 
     def test_walk_forward_oos_ab_compare(self):
@@ -3002,7 +3006,121 @@ class TestV9TenFactorAndBU2704(unittest.TestCase):
         self.assertIn("promotion_gate_passed", cmp_res)
 
 
+
+
+
+class TestV12SwingGradedTwoTrancheEngine(unittest.TestCase):
+    def _vinfo(self):
+        return {"status": "dual_ok", "label": "双源一致", "detail": "v12测试双源一致", "src": "新浪+东财"}
+
+    def test_v12_swing_sub_engine_triggers_on_8d_er_and_5d_breakout(self):
+        # First 22 bars choppy sideways (low 20d ER), last 8 bars crisp uptrend breaking 5d high with expanding OI
+        rows = []
+        base = 3000.0
+        for i in range(26):
+            if i < 18:
+                c = base + (25.0 if i % 2 == 0 else -25.0)
+            else:
+                c = base + (i - 17) * 18.0
+            rows.append({
+                "date": (datetime.date(2026, 11, 1) + datetime.timedelta(days=i)).isoformat(),
+                "open": c - 5.0, "high": c + 12.0, "low": c - 12.0, "close": c,
+                "oi": 100000.0 + i * 1200.0, "volume": 60000.0,
+            })
+        item = {"id": "jm", "name": "焦煤", "code": "JM2705"}
+        au.quant_evaluate(item, rows, self._vinfo(), au.SYMBOL_MAP["jm"], active_contract="JM2705")
+        self.assertEqual(item["mainSignal"], "bull")
+        self.assertIn("tranchePlan", item["tradeParams"])
+        self.assertEqual(item["tradeParams"]["tranchePlan"]["tranche1Pct"], 40)
+        self.assertEqual(item["tradeParams"]["tranchePlan"]["tranche2Pct"], 60)
+
+    def test_v12_crude_directional_gate_allows_aligned_short_on_bu(self):
+        # SC plunges -3.2% while BU is in a clear downtrend -> aligned light-short ALLOWED (0.5x size)
+        rows = []
+        px = 4400.0
+        for i in range(35):
+            px -= 12.0
+            rows.append({
+                "date": (datetime.date(2026, 11, 1) + datetime.timedelta(days=i)).isoformat(),
+                "open": px + 4.0, "high": px + 10.0, "low": px - 10.0, "close": px,
+                "oi": 120000.0 + i * 800.0, "volume": 50000.0,
+            })
+        item = {"id": "bu", "name": "沥青", "code": "BU2706"}
+        crude = {"contract": "SC2702", "close": 549.0, "ret1": -3.16, "ret3": -4.2, "date": "2026-12-31"}
+        au.quant_evaluate(item, rows, self._vinfo(), au.SYMBOL_MAP["bu"], crude_ctx=crude, active_contract="BU2706")
+        self.assertEqual(item["mainSignal"], "bear")
+        self.assertEqual(item["tradeParams"]["sizeMult"], 0.5)
+        self.assertTrue(any("原油顺势" in s for s in item["tradeParams"]["softPenalties"]))
+
+    def test_v12_fundamental_7day_linear_ttl_decay(self):
+        fp = ROOT / "data" / "fundamentals.json"
+        # Updated 2026-12-31 -> day 0 (100%), day 7 (100%), day 10 (4/7 ≈ 0.571), day 14 (0%, stale)
+        d0 = au.load_fundamental_factor(fp, "jm", datetime.date(2026, 12, 31))
+        d7 = au.load_fundamental_factor(fp, "jm", datetime.date(2027, 1, 7))
+        d10 = au.load_fundamental_factor(fp, "jm", datetime.date(2027, 1, 10))
+        d14 = au.load_fundamental_factor(fp, "jm", datetime.date(2027, 1, 14))
+        self.assertEqual(d0["decay_factor"], 1.0)
+        self.assertEqual(d7["decay_factor"], 1.0)
+        self.assertGreater(d10["decay_factor"], 0.4)
+        self.assertLess(d10["decay_factor"], 0.7)
+        self.assertAlmostEqual(d10["effective_score"], round(d0["raw_score"] * d10["decay_factor"], 3), places=2)
+        self.assertTrue(d14["stale"])
+        self.assertEqual(d14["effective_score"], 0.0)
+
+    def test_v12_proxy_mapping_bu2706_and_lh2705_sub_contract_engine(self):
+        tp = {
+            "entry": "4,270 – 4,290", "stopLoss": "4,370", "takeProfit": "4,090 / 4,000",
+            "tranchePlan": {"tranche1Pct": 40, "tranche1Px": 4275.0, "tranche2Pct": 60, "tranche2Low": 4280.0, "tranche2High": 4290.0},
+            "bar": {"min": 4000.0, "max": 4370.0, "curr": 4275.0, "entryLow": 4270.0, "entryHigh": 4290.0, "stop": 4370.0, "tp": 4090.0, "dir": "bear"},
+        }
+        mapped = au.map_proxy_levels(tp, proxy_close=4275.0, target_close=4030.0, tick=1.0, dec=0, proxy_code="BU2703", target_code="BU2706")
+        self.assertEqual(mapped["bar"]["curr"], 4030.0)
+        self.assertEqual(mapped["proxyMapped"]["spread"], -245.0)
+        self.assertLess(mapped["bar"]["tp"], mapped["bar"]["entryLow"])
+        self.assertLess(mapped["bar"]["entryHigh"], mapped["bar"]["stop"])
+
+        # LH2705 sub-contract engine
+        sub_rows = [{"date": f"2026-12-{i+1:02d}", "close": 9400.0 + i * 25.0} for i in range(18)]
+        sub = au.evaluate_sub_contract_signal("LH2705", sub_rows, primary_close=8425.0, spot_price=9250.0, breakout_band=[9750, 9800])
+        self.assertTrue(sub["available"])
+        self.assertEqual(sub["contract"], "LH2705")
+        self.assertEqual(sub["signal"], "bull")
+
+    def test_v12_anti_whipsaw_breakeven_saves_shadow_spike(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            hp = Path(td) / "signal_history.json"
+            init_hist = {
+                "updated_at": "2026-12-28 15:00:00",
+                "summary": {},
+                "records": [{
+                    "date": "2026-12-28", "id": "lh", "contract": "LH2703",
+                    "signal": "bear", "label": "▼ 看空", "ref_price": 8600.0,
+                    "entry_low": 8580.0, "entry_high": 8620.0, "entry_mid": 8600.0,
+                    "entry_touched": True, "breakeven_armed": True,
+                    "stop": 8800.0, "tp1": 8200.0, "outcome": "open", "r_multiple": None, "note": "open"
+                }]
+            }
+            hp.write_text(json.dumps(init_hist), encoding="utf-8")
+            item = {"id": "lh", "code": "LH2703", "mainSignal": "watch", "mainLabel": "⏸ 观望", "dataQuality": "dual_ok", "quickTip": "test"}
+            # Upper shadow spikes to 8615 (> 8600 entry_mid, within 0.3*ATR buffer ~33 pts) but closes at 8520
+            bar = {"date": "2026-12-30", "open": 8550.0, "high": 8615.0, "low": 8500.0, "close": 8520.0}
+            res = au.record_and_score_history(hp, item, bar, "2026-12-30 15:00:00")
+            rec = next(r for r in res["records"] if r["date"] == "2026-12-28")
+            self.assertEqual(rec["outcome"], "open")
+            self.assertEqual(rec.get("whipsaw_saved"), 1)
+
+    def test_v12_ab_compare_oos_end_to_end(self):
+        rows = bt.generate_synthetic_rows(seed=301, n=420, base=3000.0)
+        cmp_res = bt.compare_v12_ab(rows, bt.SYMBOL_MAP["rb"])
+        self.assertIn("v11_6_baseline", cmp_res)
+        self.assertIn("v12_swing_graded", cmp_res)
+        self.assertIn("delta", cmp_res)
+        self.assertIn("promotion_gate_passed", cmp_res)
+        self.assertGreaterEqual(cmp_res["v12_swing_graded"]["fill_rate_pct"], cmp_res["v11_6_baseline"]["fill_rate_pct"])
+
+
 if __name__ == "__main__":
-    suite = unittest.TestSuite([unittest.defaultTestLoader.loadTestsFromTestCase(QuantSystemTests), unittest.defaultTestLoader.loadTestsFromTestCase(TestMultiFactorUpgrade), unittest.defaultTestLoader.loadTestsFromTestCase(TestV9TenFactorAndBU2704)])
+    suite = unittest.TestSuite([unittest.defaultTestLoader.loadTestsFromTestCase(QuantSystemTests), unittest.defaultTestLoader.loadTestsFromTestCase(TestMultiFactorUpgrade), unittest.defaultTestLoader.loadTestsFromTestCase(TestV9TenFactorAndBU2704), unittest.defaultTestLoader.loadTestsFromTestCase(TestV12SwingGradedTwoTrancheEngine)])
     res = unittest.TextTestRunner(verbosity=2).run(suite)
     sys.exit(0 if res.wasSuccessful() else 1)

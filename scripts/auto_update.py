@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""独立数理量化期货自动更新引擎 v11.6（自动换月识别 + 双源容错 + 极简首屏三线）
+"""独立数理量化期货自动更新引擎 v12.0（主趋势+轻仓波段双引擎 + 分级降仓 + 双笔阶梯入场 + 防洗盘移动止盈 + 7日TTL衰减 + 主力代理映射）
 v11.6 新增能力：
 1. 主力合约自动换月识别（按交易所主力月份轮动 + 剔除临近交割月合约 + 持仓/成交流动性择优）
 2. 换月自动冷却保护（检测到主力切换时标记换月提醒，避免跨月价差污染信号）
@@ -17,17 +17,16 @@ CN_HOLIDAYS = {
     "2027-01-01","2027-01-02","2027-01-03",
     "2027-02-05","2027-02-06","2027-02-07","2027-02-08","2027-02-09","2027-02-10","2027-02-11","2027-02-12",
 }
-MORNING_IDS = ["lh", "jd", "lc"]
+MORNING_IDS = ["lh", "jd"]
 EVENING_IDS = ["jm", "rb", "bu", "p"]
 
 SYMBOL_MAP = {
     "jm": {"prefix": "JM", "em_mkt": "114", "contract": "JM2705", "roll_months": [1, 5, 9],          "decimals": 1, "mult": 60, "tick": 0.5, "margin_rate": 0.16, "er_min": 0.35, "atr_mult": 2.0, "unit": "元/吨"},
     "rb": {"prefix": "RB", "em_mkt": "113", "contract": "RB2705", "roll_months": [1, 5, 10],         "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.12, "er_min": 0.35, "atr_mult": 2.0, "unit": "元/吨"},
-    "bu": {"prefix": "BU", "em_mkt": "113", "contract": "BU2706", "roll_months": [1, 3, 4, 6, 9, 12],   "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.18, "er_min": 0.35, "atr_mult": 2.0, "unit": "元/吨"},
+    "bu": {"prefix": "BU", "em_mkt": "113", "contract": "BU2706", "roll_months": [1, 3, 4, 6, 9, 12],   "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.18, "er_min": 0.35, "atr_mult": 2.0, "unit": "元/吨", "proxy_candidates": ["BU2703", "BU2705", "BU2704"]},
     "p":  {"prefix": "P",  "em_mkt": "114", "contract": "P2705",  "roll_months": [1, 5, 9],          "decimals": 0, "mult": 10, "tick": 2.0, "margin_rate": 0.12, "er_min": 0.35, "atr_mult": 2.2, "unit": "元/吨"},
-    "lh": {"prefix": "LH", "em_mkt": "114", "contract": "LH2703", "roll_months": [1, 3, 5, 7, 9, 11],"decimals": 0, "mult": 16, "tick": 5.0, "margin_rate": 0.14, "er_min": 0.32, "atr_mult": 1.8, "unit": "元/吨"},
-    "jd": {"prefix": "JD", "em_mkt": "114", "contract": "JD2706", "roll_months": [1, 5, 6, 9],       "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.12, "er_min": 0.32, "atr_mult": 1.8, "unit": "元/500kg"},
-    "lc": {"prefix": "LC", "em_mkt": "225", "contract": "LC2705", "fixed_contract": True, "roll_months": list(range(1, 13)), "decimals": 0, "mult": 1, "tick": 20.0, "margin_rate": 0.20, "er_min": 0.40, "atr_mult": 2.5, "unit": "元/吨"},
+    "lh": {"prefix": "LH", "em_mkt": "114", "contract": "LH2703", "roll_months": [1, 3, 5, 7, 9, 11],"decimals": 0, "mult": 16, "tick": 5.0, "margin_rate": 0.14, "er_min": 0.32, "atr_mult": 1.8, "unit": "元/吨", "sub_contract": "LH2705", "sub_breakout_band": [9750, 9800]},
+    "jd": {"prefix": "JD", "em_mkt": "114", "contract": "JD2706", "roll_months": [1, 5, 6, 9],       "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.12, "er_min": 0.32, "atr_mult": 1.8, "unit": "元/500kg", "proxy_candidates": ["JD2702", "JD2705"]},
 }
 CRUDE_CFG = {"prefix": "SC", "em_mkt": "142", "contract": "SC2702", "roll_months": list(range(1, 13))}
 HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"}
@@ -81,9 +80,6 @@ def http_get_retry(url: str, retries: int = 2, timeout: int = 12, encoding: str 
 
 def generate_candidate_contracts(cfg: dict, ref_date: datetime.date, count: int = 3) -> list:
     """生成未来有效的候选主力合约代码，自动跳过距离交割月首日 ≤35 天的临近交割合约。"""
-    if cfg.get("fixed_contract"):
-        delivery = datetime.date(2000 + int(cfg["contract"][-4:-2]), int(cfg["contract"][-2:]), 1)
-        return [cfg["contract"]] if (delivery - ref_date).days > 35 else []
     cands = []
     cutoff = ref_date + datetime.timedelta(days=35)
     y = ref_date.year
@@ -191,11 +187,6 @@ def should_rollover(prev_contract: str, best_code: str, liq_map: dict, valid_can
 
 def resolve_active_contract(cfg: dict, prev_contract: str, ref_date: datetime.date) -> tuple:
     """自动识别当前流动性最高的主力合约，并带 15% 滞回防抖检测主力换月。"""
-    if cfg.get("fixed_contract"):
-        delivery = datetime.date(2000 + int(cfg["contract"][-4:-2]), int(cfg["contract"][-2:]), 1)
-        if (delivery - ref_date).days <= 35:
-            raise ValueError(f"{cfg['contract']} 已进入35天交割隔离期，暂停分析；指定合约不自动换月")
-        return cfg["contract"], False
     cands = generate_candidate_contracts(cfg, ref_date, count=3)
     liq_map = {}
     best_code = cands[0]
@@ -1021,10 +1012,6 @@ def compute_term_structure(near_price: float, far_price: float, month_gap: int, 
 
 def fetch_term_structure(cfg: dict, active_contract: str, near_price: float, ref_date: datetime.date) -> dict:
     """抓取下一活跃远月合约报价并计算实时期限结构（单边异常自动降级中性，不阻断主流程）。"""
-    if cfg.get("prefix") == "LC":
-        result = compute_term_structure(near_price, 0.0, 4, active_contract, "")
-        result["note"] = "碳酸锂跨月同日报价及流动性尚未核齐，月差不评分；避免将短月差年化后直接解释为现货短缺。"
-        return result
     try:
         cands = generate_candidate_contracts(cfg, ref_date, count=4)
         act_ym = _contract_yymm(active_contract)
@@ -1051,15 +1038,100 @@ def fetch_term_structure(cfg: dict, active_contract: str, near_price: float, ref
         return compute_term_structure(near_price, 0.0, 4, active_contract, "")
 
 
+def compute_er(closes: list, window: int) -> float:
+    """计算指定窗口考夫曼效率比 ER = |净位移| / 路径总波动。"""
+    if not closes or len(closes) < window + 1 or window <= 0:
+        return 0.0
+    sub = closes[-(window + 1):]
+    direction = abs(sub[-1] - sub[0])
+    volatility = sum(abs(sub[k] - sub[k - 1]) for k in range(1, len(sub))) or 1e-6
+    return direction / volatility
+
+
+def map_proxy_levels(trade_params: dict, proxy_close: float, target_close: float, tick: float, dec: int, proxy_code: str, target_code: str) -> dict:
+    """v12.0 双轨主力代理映射：将主力合约（如 BU2703/JD2702）测算出的三线按价差平移至指定合约（BU2706/JD2706），保持 R:R 与单调顺序不变。"""
+    if not isinstance(trade_params, dict) or proxy_close <= 0 or target_close <= 0:
+        return trade_params
+    spread = target_close - proxy_close
+    fmt = (lambda v: f"{v:,.0f}") if dec == 0 else (lambda v: f"{v:,.{dec}f}")
+    out = dict(trade_params)
+    bar = dict(trade_params.get("bar") or {})
+    if bar:
+        el = round_to_tick(float(bar["entryLow"]) + spread, tick, dec)
+        eh = round_to_tick(float(bar["entryHigh"]) + spread, tick, dec)
+        sl = round_to_tick(float(bar["stop"]) + spread, tick, dec)
+        tp1 = round_to_tick(float(bar["tp"]) + spread, tick, dec)
+        bmin = round_to_tick(float(bar["min"]) + spread, tick, dec)
+        bmax = round_to_tick(float(bar["max"]) + spread, tick, dec)
+        curr = round_to_tick(target_close, tick, dec)
+        bar.update({"entryLow": el, "entryHigh": eh, "stop": sl, "tp": tp1, "min": min(bmin, sl, tp1, el), "max": max(bmax, sl, tp1, eh), "curr": curr})
+        out["bar"] = bar
+        out["entry"] = f"{fmt(el)} – {fmt(eh)}"
+        out["stopLoss"] = f"{fmt(sl)}"
+        t2_est = round_to_tick(float(bar["max"] if bar.get("dir") == "bull" else bar["min"]), tick, dec)
+        out["takeProfit"] = f"{fmt(tp1)} / {fmt(t2_est)}"
+    if isinstance(out.get("tranchePlan"), dict):
+        tp_plan = dict(out["tranchePlan"])
+        tp_plan["tranche1Px"] = round_to_tick(float(tp_plan["tranche1Px"]) + spread, tick, dec)
+        tp_plan["tranche2Low"] = round_to_tick(float(tp_plan["tranche2Low"]) + spread, tick, dec)
+        tp_plan["tranche2High"] = round_to_tick(float(tp_plan["tranche2High"]) + spread, tick, dec)
+        out["tranchePlan"] = tp_plan
+    out["proxyMapped"] = {
+        "proxyContract": proxy_code,
+        "targetContract": target_code,
+        "proxyClose": round_to_tick(proxy_close, tick, dec),
+        "targetClose": round_to_tick(target_close, tick, dec),
+        "spread": round_to_tick(spread, tick, dec),
+    }
+    return out
+
+
+def evaluate_sub_contract_signal(sub_contract: str, sub_rows: list, primary_close: float, spot_price: float = None, breakout_band: list = None) -> dict:
+    """v12.0 副信号引擎（专用于生猪 LH2705）：计算 8日/20日 ER、突破区间与较主合约/现货价差，纳入结构化副信号输出。"""
+    band_lo, band_hi = (breakout_band[0], breakout_band[1]) if (breakout_band and len(breakout_band) == 2) else (9750.0, 9800.0)
+    if not sub_rows or len(sub_rows) < 10:
+        return {"contract": sub_contract, "available": False, "signal": "watch", "label": "⏸ 副引擎样本不足"}
+    last = sub_rows[-1]
+    c = float(last["close"])
+    closes = [float(r["close"]) for r in sub_rows]
+    er8 = compute_er(closes, 8)
+    er20 = compute_er(closes, 20) if len(closes) >= 21 else 0.0
+    spread_vs_primary = round(c - float(primary_close), 1) if primary_close else None
+    spread_vs_spot = round(c - float(spot_price), 1) if spot_price else None
+    dist_to_breakout = round(band_lo - c, 1)
+    if c >= band_hi and er8 >= 0.38:
+        sig, lbl = "bull", f"▲ 右侧突破确认（站稳 {band_hi:.0f} 上方）"
+    elif c >= band_lo:
+        sig, lbl = "watch", f"⚡ 逼近突破区（{band_lo:.0f}–{band_hi:.0f} 观察）"
+    else:
+        sig, lbl = "watch", f"⏸ 距 {band_lo:.0f}–{band_hi:.0f} 突破区尚差 {dist_to_breakout:.0f} 点"
+    return {
+        "contract": sub_contract,
+        "available": True,
+        "close": round(c, 1),
+        "er8": round(er8, 2),
+        "er20": round(er20, 2),
+        "spreadVsPrimary": spread_vs_primary,
+        "spreadVsSpot": spread_vs_spot,
+        "breakoutBand": [band_lo, band_hi],
+        "signal": sig,
+        "label": lbl,
+    }
+
+
 def load_fundamental_factor(fund_path: Path, cid: str, ref_date: datetime.date) -> dict:
-    """加载并量化指定品种的基本面台账（库存0.40 + 供给/政策0.35 + 需求/利润0.25），
-    超过 max_age_days 自动衰减归零（stale=True），防止过期基本面污染实盘信号。
+    """v12.0 基本面台账加载器（库存0.40 + 供给/政策0.35 + 需求/利润0.25）+ 7 天 TTL 线性衰减：
+    - age_days <= decay_start_days (默认7天)：100% 权重
+    - 7 < age_days < max_age_days (默认14天)：线性衰减至 0，防陈旧数据误杀盘面信号
+    - age_days >= max_age_days：归零（stale=True）
     """
     default_neutral = {
         "available": False,
         "stale": False,
         "raw_score": 0.0,
         "effective_score": 0.0,
+        "decay_factor": 1.0,
+        "decay_start_days": 7,
         "score": 50,
         "regime": "未配置(中性)",
         "updated_at": "",
@@ -1072,8 +1144,6 @@ def load_fundamental_factor(fund_path: Path, cid: str, ref_date: datetime.date) 
         rec = (data.get("commodities") or {}).get(cid)
         if not isinstance(rec, dict):
             return default_neutral
-        if rec.get("available") is False:
-            return dict(default_neutral, summary=rec.get("summary") or default_neutral["summary"])
         w = data.get("weights") or {}
         w_inv = _safe_float(w.get("inventory_score"), 0.40)
         w_sup = _safe_float(w.get("supply_policy_score"), 0.35)
@@ -1084,19 +1154,30 @@ def load_fundamental_factor(fund_path: Path, cid: str, ref_date: datetime.date) 
         dem = max(-1.0, min(1.0, _safe_float(rec.get("demand_margin_score"), 0.0)))
         raw_score = (inv * w_inv + sup * w_sup + dem * w_dem) / w_sum
         upd_str = str(rec.get("updated_at") or data.get("updated_at") or "")[:10]
+        decay_start = int(_safe_float(rec.get("ttl_decay_start_days"), _safe_float(data.get("ttl_decay_start_days"), 7)))
         max_age = int(_safe_float(rec.get("max_age_days"), _safe_float(data.get("default_max_age_days"), 14)))
+        if max_age <= decay_start:
+            max_age = decay_start + 7
         stale = False
         age_days = 0
+        decay_factor = 1.0
         if upd_str:
             try:
                 age_days = (ref_date - datetime.date.fromisoformat(upd_str)).days
-                stale = age_days > max_age
+                if age_days >= max_age:
+                    stale = True
+                    decay_factor = 0.0
+                elif age_days > decay_start:
+                    decay_factor = max(0.0, min(1.0, (max_age - age_days) / float(max_age - decay_start)))
             except Exception:
                 stale = True
-        eff_score = 0.0 if stale else raw_score
+                decay_factor = 0.0
+        eff_score = 0.0 if stale else (raw_score * decay_factor)
         score_100 = int(round(max(5, min(95, 50 + eff_score * 45.0))))
         if stale:
             regime = f"台账过期({age_days}天，已归零)"
+        elif decay_factor < 1.0:
+            regime = f"TTL衰减({age_days}天·权重{int(round(decay_factor*100))}%)"
         elif eff_score >= 0.45:
             regime = "基本面偏多"
         elif eff_score <= -0.45:
@@ -1110,11 +1191,15 @@ def load_fundamental_factor(fund_path: Path, cid: str, ref_date: datetime.date) 
         summary = str(rec.get("summary") or "").strip()
         if stale:
             summary = f"基本面台账更新于 {upd_str}（已超 {max_age} 天有效期），自动衰减归零不参与拦截。"
+        elif decay_factor < 1.0:
+            summary = f"[7日TTL线性衰减：第{age_days}天权重{int(round(decay_factor*100))}%] " + summary
         return {
             "available": not stale,
             "stale": stale,
             "raw_score": round(raw_score, 3),
             "effective_score": round(eff_score, 3),
+            "decay_factor": round(decay_factor, 3),
+            "decay_start_days": decay_start,
             "score": score_100,
             "regime": regime,
             "updated_at": upd_str,
@@ -1125,7 +1210,7 @@ def load_fundamental_factor(fund_path: Path, cid: str, ref_date: datetime.date) 
     except Exception:
         return default_neutral
 
-def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_ctx: dict = None, active_contract: str = None, rolled_from: str = None, term_ctx: dict = None, fund_ctx: dict = None):
+def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_ctx: dict = None, active_contract: str = None, rolled_from: str = None, term_ctx: dict = None, fund_ctx: dict = None, proxy_ctx: dict = None, sub_ctx: dict = None):
     contract = active_contract or cfg["contract"]
     dec = cfg["decimals"]
     mult = cfg["mult"]
@@ -1146,7 +1231,7 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
         item["watchLines"] = {
             "entry": "暂不入场（等待有效K线满 21 日）",
             "stopLoss": f"触发后按 {atr_mult}×ATR 吊灯止损",
-            "takeProfit": "需满足盈亏比 R:R ≥ 1.8:1"
+            "takeProfit": "需满足盈亏比 R:R ≥ 1.8:1（波段子引擎 ≥ 1.5:1）"
         }
         item["watchReason"] = {
             "whyNot": f"{contract} 当前有效样本仅 {len(rows or [])} 日，不足以稳定测算动量效率与波动率。",
@@ -1173,17 +1258,18 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
     ma20 = sum(closes[-20:]) / 20.0
     ma60 = sum(closes[-min(60, len(closes)):]) / min(60, len(closes))
 
-    direction = abs(closes[-1] - closes[-21])
-    volatility = sum(abs(closes[i] - closes[i-1]) for i in range(len(closes)-20, len(closes))) or 1e-6
-    er = direction / volatility
+    er = compute_er(closes, 20)
+    er8 = compute_er(closes, 8)
 
     h20 = max(r["high"] for r in rows[-20:])
     l20 = min(r["low"] for r in rows[-20:])
+    h5_prev = max(r["high"] for r in rows[-6:-1])
+    l5_prev = min(r["low"] for r in rows[-6:-1])
     pos_in_ch = (c - l20) / max(h20 - l20, 1e-6)
 
     item["code"] = contract
     item["priceDate"] = str(last["date"])[:10]
-    item["calibParams"] = {"er_min": er_min, "atr_mult": atr_mult, "mult": mult, "unit": cfg["unit"], "source": cfg.get("calib_source", "默认分层参数")}
+    item["calibParams"] = {"er_min": er_min, "er8_min": 0.38, "atr_mult": atr_mult, "mult": mult, "unit": cfg["unit"], "source": cfg.get("calib_source", "默认分层参数")}
     item["price"] = fmt(c)
     item["changePct"] = f"{ret:+.2f}%"
     item["changeDir"] = "up" if ret >= 0 else "down"
@@ -1191,7 +1277,7 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
     item["dataQualityLabel"] = verify_info["label"]
     item["dataSource"] = verify_info.get("src", verify_info["label"])
     item["rolloverNotice"] = f"主力自动换月：{rolled_from} → {contract}（本日切换冷却保护）" if rolled_from else None
-    item["basisNote"] = f"{last['date'][5:]} 收盘（{verify_info['src']} · ER={er:.2f} · ATR20={atr20:.1f}）"
+    item["basisNote"] = f"{last['date'][5:]} 收盘（{verify_info['src']} · ER20={er:.2f} · ER8={er8:.2f} · ATR20={atr20:.1f}）"
 
     short_dir = "bull" if (c > ma10 and ret > -0.8) else ("bear" if (c < ma10 and ret < 0.8) else "watch")
     short_txt = "▲ 站上MA10" if short_dir == "bull" else ("▼ 承压MA10" if short_dir == "bear" else "⏸ 短期震荡")
@@ -1210,7 +1296,9 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
     vol_score = _clamp_score(50 + (vol_ratio - 1.0) * 35)
     rr_score = 35
 
+    # v12.0 硬否决仅保留 3 条真正红线（数据异常/交割换月流动性/极端跳空>2.5×ATR）+ 原油方向性逆势否决
     veto_reason = None
+    crude_aligned_soft = False
     if verify_info["status"] == "dual_mismatch":
         veto_reason = ("⏸ 观望", "数据源异常或过期，暂不入场", verify_info["detail"], "等新浪与东财恢复一致且行情有效")
     elif rolled_from:
@@ -1244,102 +1332,131 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
     elif item["id"] in ("bu", "p") and crude_ctx is not None:
         r1_thr, r3_thr = (2.5, 3.5) if item["id"] == "bu" else (3.0, 5.0)
         cname = "沥青" if item["id"] == "bu" else "棕榈油"
-        if (crude_ctx["ret3"] > r3_thr or crude_ctx["ret1"] > r1_thr) and c < ma20:
+        sc_surge = (crude_ctx["ret3"] > r3_thr or crude_ctx["ret1"] > r1_thr)
+        sc_plunge = (crude_ctx["ret3"] < -r3_thr or crude_ctx["ret1"] < -r1_thr)
+        if sc_surge and c < ma20:
             veto_reason = (
                 "⏸ 观望",
                 "原油强势脉冲，暂禁逆势做空",
                 f"{crude_ctx.get('contract','SC')} 拉升（1日 {crude_ctx['ret1']:+.2f}% / 3日 {crude_ctx['ret3']:+.2f}%），量化否决逆原油空{cname}。",
                 f"等原油转跌且{cname}破 {fmt(ma10)}"
             )
-        elif (crude_ctx["ret3"] < -r3_thr or crude_ctx["ret1"] < -r1_thr) and c > ma20:
+        elif sc_plunge and c > ma20:
             veto_reason = (
                 "⏸ 观望",
                 "原油急跌冲击，暂禁逆势做多",
                 f"{crude_ctx.get('contract','SC')} 下挫（1日 {crude_ctx['ret1']:+.2f}% / 3日 {crude_ctx['ret3']:+.2f}%），量化否决逆原油多{cname}。",
                 f"等原油企稳且{cname}破 {fmt(h20)}"
             )
+        elif (sc_plunge and c < ma20) or (sc_surge and c > ma20):
+            # v12.0 原油方向性门控：顺势方向放行并降仓 50%
+            crude_aligned_soft = True
 
     oi_res = evaluate_oi_confirmation(rows)
     ts_res = term_ctx if isinstance(term_ctx, dict) else compute_term_structure(c, 0.0, 4, contract, "")
     fund_res = fund_ctx if isinstance(fund_ctx, dict) else {
         "available": False, "stale": False, "raw_score": 0.0, "effective_score": 0.0,
-        "score": 50, "regime": "未配置(中性)", "updated_at": "", "summary": "未传入基本面台账，默认中性。"
+        "decay_factor": 1.0, "score": 50, "regime": "未配置(中性)", "updated_at": "", "summary": "未传入基本面台账，默认中性。"
     }
-    if not veto_reason and er >= er_min:
-        cand_dir = "bull" if c > ma20 else ("bear" if c < ma20 else None)
-        if cand_dir in ("bull", "bear"):
-            if oi_res.get("available") and oi_res.get("shrinking_veto"):
-                veto_reason = (
-                    "⏸ 观望",
-                    "持仓量显著缩减（虚破/回补风险），暂不追单",
-                    f"持仓量因子拦截：{oi_res['note']}",
-                    f"等持仓恢复增仓共振且站稳 {'MA20上方' if cand_dir == 'bull' else 'MA20下方'}"
-                )
-            elif ts_res.get("available") and ts_res.get("veto_dir") == cand_dir:
-                veto_reason = (
-                    "⏸ 观望",
-                    f"期限结构逆势拦截（{ts_res['regime']}），暂不入场",
-                    f"期限结构因子拦截：{ts_res['note']}",
-                    "等近远月价差收敛或顺期限结构方向出信号"
-                )
-            elif fund_res.get("available") and not fund_res.get("stale"):
-                f_eff = float(fund_res.get("effective_score", 0.0))
-                if (cand_dir == "bull" and f_eff <= -0.45 and er < er_min + 0.10) or (cand_dir == "bear" and f_eff >= 0.45 and er < er_min + 0.10):
-                    veto_reason = (
-                        "⏸ 观望",
-                        f"基本面显著背离（{fund_res['regime']}）且趋势偏弱，暂不逆势",
-                        f"基本面量化因子拦截（综合分 {f_eff:+.2f}，ER={er:.2f} 未达强趋势豁免）：{fund_res.get('summary', '')}",
-                        f"等基本面转向或 ER ≥ {er_min + 0.10:.2f} 强趋势确认"
-                    )
 
-    if item["id"] == "lc" and not veto_reason:
-        lc_missing = []
-        if verify_info["status"] != "dual_ok":
-            lc_missing.append("同合约双源未一致")
-        if not fund_res.get("available") or fund_res.get("stale"):
-            lc_missing.append("现货/库存/产销基本面未核验或已过期")
-        if not oi_res.get("available"):
-            lc_missing.append("持仓序列不足")
-        if cfg.get("calib_source", "").startswith("Walk-Forward OOS") is False:
-            lc_missing.append("LC2705专属样本外校准未通过")
-        if atr20 / c >= 0.06:
-            lc_missing.append("ATR20/价格达到6%高波动观察阈值")
-        if lc_missing:
-            veto_reason = ("⏸ 观望", "碳酸锂专属闸门：仅监控，不输出交易指令",
-                           "；".join(lc_missing) + "。阈值为保守工程假设，非验证过的盈利参数。",
-                           "等数据核验、样本外校准及高波动风险检查通过")
+    # v12.0 双引擎判定：主趋势引擎(20日ER>=er_min) + 轻仓波段子引擎(8日ER>=0.38 + 5日突破/通道极值反转 + 非减仓)
+    cand_dir = None
+    signal_mode = "trend"
+    base_size_mult = 1.0
+    swing_trigger_note = ""
+
+    if not veto_reason:
+        if er >= er_min and c > ma20:
+            cand_dir = "bull"
+            signal_mode = "trend"
+            base_size_mult = 1.0
+        elif er >= er_min and c < ma20:
+            cand_dir = "bear"
+            signal_mode = "trend"
+            base_size_mult = 1.0
+        elif er8 >= 0.38 and not (oi_res.get("available") and oi_res.get("shrinking_veto")):
+            if c > h5_prev or (pos_in_ch <= 0.14 and ret > 0.35):
+                cand_dir = "bull"
+                signal_mode = "swing"
+                base_size_mult = 0.40
+                swing_trigger_note = "5日高点突破" if c > h5_prev else "20日通道下沿衰竭反抽"
+            elif c < l5_prev or (pos_in_ch >= 0.86 and ret < -0.35):
+                cand_dir = "bear"
+                signal_mode = "swing"
+                base_size_mult = 0.40
+                swing_trigger_note = "5日低点跌破" if c < l5_prev else "20日通道上沿衰竭回落"
+
+    # v12.0 分级降仓软惩罚（不再一刀切硬否决）
+    size_mult = base_size_mult
+    tp_tighten = 1.0
+    soft_penalties = []
+    if not veto_reason and cand_dir in ("bull", "bear"):
+        if crude_aligned_soft:
+            size_mult = max(0.25, size_mult * 0.50)
+            soft_penalties.append("原油顺势脉冲降仓50%")
+        if oi_res.get("available") and oi_res.get("shrinking_veto"):
+            size_mult = max(0.25, size_mult * 0.50)
+            tp_tighten *= 0.85
+            soft_penalties.append(f"持仓量缩减降仓50%({oi_res['regime']})")
+        if ts_res.get("available") and ts_res.get("veto_dir") == cand_dir:
+            size_mult = max(0.25, size_mult * 0.50)
+            tp_tighten *= 0.85
+            soft_penalties.append(f"期限结构逆势降仓50%+缩盈({ts_res['regime']})")
+        if fund_res.get("available") and not fund_res.get("stale"):
+            f_eff = float(fund_res.get("effective_score", 0.0))
+            if (cand_dir == "bull" and f_eff <= -0.45 and er < er_min + 0.10) or (cand_dir == "bear" and f_eff >= 0.45 and er < er_min + 0.10):
+                size_mult = max(0.25, size_mult * 0.50)
+                tp_tighten *= 0.90
+                soft_penalties.append(f"基本面背离降仓50%({fund_res['regime']})")
 
     rr_val = None
-    if not veto_reason and er >= er_min and c > ma20:
-        entry_low = round_to_tick(max(ma20, ma10 - 0.25 * atr20), tick, dec)
-        entry_high = round_to_tick(min(c, ma10 + 0.25 * atr20), tick, dec)
-        if entry_high < entry_low:
-            entry_low, entry_high = normalize_entry_band(ma10, c, tick, dec)
-        entry_low, entry_high = compute_momentum_pullback_band("bull", c, entry_low, entry_high, atr20, er, er_min, tick, dec)
-        entry_mid = (entry_low + entry_high) / 2.0
-        raw_stop = h20 - atr_mult * atr20
-        stop = round_to_tick(min(raw_stop, entry_mid - 1.2 * atr20), tick, dec)
-        t1 = round_to_tick(entry_mid + 3.0 * atr20, tick, dec)
-        t2 = round_to_tick(entry_mid + 4.5 * atr20, tick, dec)
+    min_rr_gate = 1.5 if signal_mode == "swing" else 1.8
+    eff_atr_mult = round(atr_mult * 0.72, 2) if signal_mode == "swing" else atr_mult
+    size_pct = int(round(size_mult * 100))
+    pen_suffix = f"（软降仓：{'；'.join(soft_penalties)}）" if soft_penalties else ""
+
+    if not veto_reason and cand_dir == "bull":
+        # v12.0 双笔阶梯入场：首笔40%右侧突破确认 + 次笔60% 0.3–0.6×ATR 浅回踩区
+        t1_entry = round_to_tick(c, tick, dec)
+        t2_lo = round_to_tick(max(ma20 if signal_mode == "trend" else l20, c - 0.60 * atr20), tick, dec)
+        t2_hi = round_to_tick(max(t2_lo, c - 0.30 * atr20), tick, dec)
+        entry_low, entry_high = normalize_entry_band(t2_lo, t1_entry, tick, dec)
+        entry_mid = 0.40 * t1_entry + 0.60 * ((t2_lo + t2_hi) / 2.0)
+
+        raw_stop = (h20 - eff_atr_mult * atr20) if signal_mode == "trend" else (entry_mid - eff_atr_mult * atr20)
+        stop = round_to_tick(min(raw_stop, entry_mid - (1.0 if signal_mode == "swing" else 1.2) * atr20), tick, dec)
         risk_pts = max(entry_mid - stop, 1e-6)
+        raw_t1_mult = (1.7 if signal_mode == "swing" else 3.0) * tp_tighten
+        t1_dist = max(raw_t1_mult * atr20, (min_rr_gate + 0.05) * risk_pts)
+        t2_dist = max((3.0 if signal_mode == "swing" else 4.5) * atr20, t1_dist + 0.8 * atr20)
+        t1 = round_to_tick(entry_mid + t1_dist, tick, dec)
+        t2 = round_to_tick(entry_mid + t2_dist, tick, dec)
         rr_val = (t1 - entry_mid) / risk_pts
-        if rr_val < 1.8 or not validate_trade_levels("bull", entry_low, entry_high, stop, t1, t2):
-            veto_reason = ("⏸ 观望", f"多头趋势但盈亏比仅 {rr_val:.1f}:1，不追高", f"虽满足多头（ER={er:.2f}），但现价追多赔率低于 1.8:1 门槛。", f"等回踩 {fmt(ma20)}–{fmt(ma10)} 再试多")
+
+        if rr_val < min_rr_gate or not validate_trade_levels("bull", entry_low, entry_high, stop, t1, t2):
+            veto_reason = ("⏸ 观望", f"多头信号但盈亏比仅 {rr_val:.1f}:1，不追高", f"虽满足多头条件（ER20={er:.2f}/ER8={er8:.2f}），但赔率低于 {min_rr_gate:.1f}:1 门槛。", f"等回踩 {fmt(t2_lo)}–{fmt(t2_hi)} 再试多")
         else:
             risk_lot = round(risk_pts * mult)
             rr_score = _clamp_score(55 + (rr_val - 1.5) * 20)
             item["mainSignal"] = "bull"
-            item["mainLabel"] = "▲ 看涨"
-            item["quickTip"] = f"趋势偏多（R:R {rr_val:.1f}:1），等回踩入手区低吸"
-            item["actionSummary"] = f"20日效率 ER={er:.2f}（≥{er_min}）且站稳 MA20（{fmt(ma20)}），结构回踩区盈亏比达 {rr_val:.2f}:1。"
+            item["mainLabel"] = f"▲ 波段轻多({size_pct}%)" if signal_mode == "swing" else (f"▲ 轻仓看涨({size_pct}%)" if size_pct < 100 else "▲ 看涨")
+            item["quickTip"] = f"{'轻仓波段多' if signal_mode == 'swing' else '趋势偏多'}（{size_pct}%仓·R:R {rr_val:.1f}:1），40%底仓+60%浅回踩"
+            item["actionSummary"] = (
+                f"{'波段子引擎触发（8日ER=' + f'{er8:.2f}≥0.38·{swing_trigger_note}）' if signal_mode == 'swing' else f'主趋势引擎（20日ER={er:.2f}≥{er_min}且站稳MA20={fmt(ma20)}）'}，"
+                f"双笔阶梯入场（40%右侧 {fmt(t1_entry)} + 60%浅回踩 {fmt(t2_lo)}–{fmt(t2_hi)}），T1 先平半仓锁利（R:R {rr_val:.2f}:1）{pen_suffix}。"
+            )
             item["tradeParams"] = {
+                "signalMode": signal_mode,
+                "sizeMult": round(size_mult, 2),
+                "softPenalties": soft_penalties,
                 "entry": f"{fmt(entry_low)} – {fmt(entry_high)}",
-                "entrySub": "结构回踩区",
+                "entrySub": f"双笔阶梯（40%右侧{fmt(t1_entry)}+60%回踩{fmt(t2_lo)}–{fmt(t2_hi)}）",
+                "tranchePlan": {"tranche1Pct": 40, "tranche1Px": t1_entry, "tranche2Pct": 60, "tranche2Low": t2_lo, "tranche2High": t2_hi},
                 "stopLoss": f"{fmt(stop)}",
-                "stopLossSub": f"{atr_mult}×ATR · 风险约{risk_lot:,}元/手",
+                "stopLossSub": f"{eff_atr_mult}×ATR + 防洗盘收盘/0.3ATR缓冲 · 风险约{risk_lot:,}元/手",
                 "takeProfit": f"{fmt(t1)} / {fmt(t2)}",
-                "takeProfitSub": f"第一目标 R:R {rr_val:.1f}:1",
-                "sizing": f"单手风险约 {risk_lot:,} 元（≤1%权益）",
+                "takeProfitSub": f"T1平半仓锁利(R:R {rr_val:.1f}:1) · 余仓博T2",
+                "sizing": f"建议仓位 {size_pct}% · 单手风险约 {risk_lot:,} 元（≤1%权益）",
                 "riskPerLot": risk_lot,
                 "marginPerLot": round(c * mult * cfg["margin_rate"]),
                 "rrRatio": round(rr_val, 2),
@@ -1347,36 +1464,49 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
             }
             item["watchLines"] = None
             item["watchReason"] = None
-    elif not veto_reason and er >= er_min and c < ma20:
-        entry_low = round_to_tick(max(c, ma10 - 0.25 * atr20), tick, dec)
-        entry_high = round_to_tick(min(ma20, ma10 + 0.25 * atr20), tick, dec)
-        if entry_high < entry_low:
-            entry_low, entry_high = normalize_entry_band(c, ma10, tick, dec)
-        entry_low, entry_high = compute_momentum_pullback_band("bear", c, entry_low, entry_high, atr20, er, er_min, tick, dec)
-        entry_mid = (entry_low + entry_high) / 2.0
-        raw_stop = l20 + atr_mult * atr20
-        stop = round_to_tick(max(raw_stop, entry_mid + 1.2 * atr20), tick, dec)
-        t1 = round_to_tick(entry_mid - 3.0 * atr20, tick, dec)
-        t2 = round_to_tick(entry_mid - 4.5 * atr20, tick, dec)
+    elif not veto_reason and cand_dir == "bear":
+        t1_entry = round_to_tick(c, tick, dec)
+        t2_lo = round_to_tick(c + 0.30 * atr20, tick, dec)
+        t2_hi = round_to_tick(min(ma20 if signal_mode == "trend" else h20, c + 0.60 * atr20), tick, dec)
+        if t2_hi < t2_lo:
+            t2_hi = round_to_tick(c + 0.60 * atr20, tick, dec)
+        entry_low, entry_high = normalize_entry_band(t1_entry, t2_hi, tick, dec)
+        entry_mid = 0.40 * t1_entry + 0.60 * ((t2_lo + t2_hi) / 2.0)
+
+        raw_stop = (l20 + eff_atr_mult * atr20) if signal_mode == "trend" else (entry_mid + eff_atr_mult * atr20)
+        stop = round_to_tick(max(raw_stop, entry_mid + (1.0 if signal_mode == "swing" else 1.2) * atr20), tick, dec)
         risk_pts = max(stop - entry_mid, 1e-6)
+        raw_t1_mult = (1.7 if signal_mode == "swing" else 3.0) * tp_tighten
+        t1_dist = max(raw_t1_mult * atr20, (min_rr_gate + 0.05) * risk_pts)
+        t2_dist = max((3.0 if signal_mode == "swing" else 4.5) * atr20, t1_dist + 0.8 * atr20)
+        t1 = round_to_tick(entry_mid - t1_dist, tick, dec)
+        t2 = round_to_tick(entry_mid - t2_dist, tick, dec)
         rr_val = (entry_mid - t1) / risk_pts
-        if rr_val < 1.8 or not validate_trade_levels("bear", entry_low, entry_high, stop, t1, t2):
-            veto_reason = ("⏸ 观望", f"空头趋势但盈亏比仅 {rr_val:.1f}:1，不追空", f"虽满足空头（ER={er:.2f}），但现价追空赔率低于 1.8:1 门槛。", f"等反抽 {fmt(ma10)}–{fmt(ma20)} 再试空")
+
+        if rr_val < min_rr_gate or not validate_trade_levels("bear", entry_low, entry_high, stop, t1, t2):
+            veto_reason = ("⏸ 观望", f"空头信号但盈亏比仅 {rr_val:.1f}:1，不追空", f"虽满足空头条件（ER20={er:.2f}/ER8={er8:.2f}），但赔率低于 {min_rr_gate:.1f}:1 门槛。", f"等反抽 {fmt(t2_lo)}–{fmt(t2_hi)} 再试空")
         else:
             risk_lot = round(risk_pts * mult)
             rr_score = _clamp_score(55 + (rr_val - 1.5) * 20)
             item["mainSignal"] = "bear"
-            item["mainLabel"] = "▼ 看空"
-            item["quickTip"] = f"趋势偏空（R:R {rr_val:.1f}:1），等反抽入手区轻空"
-            item["actionSummary"] = f"20日效率 ER={er:.2f}（≥{er_min}）且承压 MA20（{fmt(ma20)}），反抽结构位盈亏比达 {rr_val:.2f}:1。"
+            item["mainLabel"] = f"▼ 波段轻空({size_pct}%)" if signal_mode == "swing" else (f"▼ 轻仓看空({size_pct}%)" if size_pct < 100 else "▼ 看空")
+            item["quickTip"] = f"{'轻仓波段空' if signal_mode == 'swing' else '趋势偏空'}（{size_pct}%仓·R:R {rr_val:.1f}:1），40%底仓+60%浅反抽"
+            item["actionSummary"] = (
+                f"{'波段子引擎触发（8日ER=' + f'{er8:.2f}≥0.38·{swing_trigger_note}）' if signal_mode == 'swing' else f'主趋势引擎（20日ER={er:.2f}≥{er_min}且承压MA20={fmt(ma20)}）'}，"
+                f"双笔阶梯入场（40%右侧 {fmt(t1_entry)} + 60%浅反抽 {fmt(t2_lo)}–{fmt(t2_hi)}），T1 先平半仓锁利（R:R {rr_val:.2f}:1）{pen_suffix}。"
+            )
             item["tradeParams"] = {
+                "signalMode": signal_mode,
+                "sizeMult": round(size_mult, 2),
+                "softPenalties": soft_penalties,
                 "entry": f"{fmt(entry_low)} – {fmt(entry_high)}",
-                "entrySub": "结构反抽区",
+                "entrySub": f"双笔阶梯（40%右侧{fmt(t1_entry)}+60%反抽{fmt(t2_lo)}–{fmt(t2_hi)}）",
+                "tranchePlan": {"tranche1Pct": 40, "tranche1Px": t1_entry, "tranche2Pct": 60, "tranche2Low": t2_lo, "tranche2High": t2_hi},
                 "stopLoss": f"{fmt(stop)}",
-                "stopLossSub": f"{atr_mult}×ATR · 风险约{risk_lot:,}元/手",
+                "stopLossSub": f"{eff_atr_mult}×ATR + 防洗盘收盘/0.3ATR缓冲 · 风险约{risk_lot:,}元/手",
                 "takeProfit": f"{fmt(t1)} / {fmt(t2)}",
-                "takeProfitSub": f"第一目标 R:R {rr_val:.1f}:1",
-                "sizing": f"单手风险约 {risk_lot:,} 元（≤1%权益）",
+                "takeProfitSub": f"T1平半仓锁利(R:R {rr_val:.1f}:1) · 余仓博T2",
+                "sizing": f"建议仓位 {size_pct}% · 单手风险约 {risk_lot:,} 元（≤1%权益）",
                 "riskPerLot": risk_lot,
                 "marginPerLot": round(c * mult * cfg["margin_rate"]),
                 "rrRatio": round(rr_val, 2),
@@ -1385,7 +1515,7 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
             item["watchLines"] = None
             item["watchReason"] = None
     elif not veto_reason:
-        veto_reason = ("⏸ 观望", f"震荡无趋势（ER={er:.2f}），暂不入场", f"20 日效率 ER={er:.2f} 低于门槛 {er_min}，位于 20 日通道 {pos_in_ch*100:.0f}% 分位。", f"▲ 破 {fmt(h20)} 转多 / ▼ 破 {fmt(l20)} 转空")
+        veto_reason = ("⏸ 观望", f"震荡无势（ER20={er:.2f} / ER8={er8:.2f}），暂不入场", f"20日ER={er:.2f}(<{er_min}) 且 8日波段ER={er8:.2f}(未达0.38突破门槛)，位于 20 日通道 {pos_in_ch*100:.0f}% 分位。", f"▲ 破 {fmt(h5_prev)} 触发波段多 / ▼ 破 {fmt(l5_prev)} 触发波段空")
 
     if veto_reason:
         item["mainSignal"] = "watch"
@@ -1396,16 +1526,32 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
         item["watchLines"] = {
             "entry": f"暂不入场（{veto_reason[3]}）",
             "stopLoss": f"触发后按 {atr_mult}×ATR（≈{atr_mult*atr20:.0f}点）设止损",
-            "takeProfit": "需满足盈亏比 R:R ≥ 1.8:1",
+            "takeProfit": "主趋势 R:R ≥ 1.8:1 / 波段子引擎 R:R ≥ 1.5:1",
             "channelBar": {"low": round_to_tick(l20, tick, dec), "high": round_to_tick(h20, tick, dec), "curr": round_to_tick(c, tick, dec), "ma20": round_to_tick(ma20, tick, dec)}
         }
         item["watchReason"] = {"whyNot": veto_reason[2], "trigger": veto_reason[3]}
 
+    # v12.0 主力代理双轨映射（如 BU2706 / JD2706）
+    if proxy_ctx and isinstance(proxy_ctx, dict) and item.get("tradeParams") is not None:
+        item["tradeParams"] = map_proxy_levels(
+            item["tradeParams"],
+            proxy_close=float(proxy_ctx["proxy_close"]),
+            target_close=float(proxy_ctx["target_close"]),
+            tick=tick,
+            dec=dec,
+            proxy_code=proxy_ctx["proxy_code"],
+            target_code=contract,
+        )
+        item["price"] = fmt(float(proxy_ctx["target_close"]))
+
+    if sub_ctx and isinstance(sub_ctx, dict):
+        item["subContractSignal"] = sub_ctx
+
     item["quantScores"] = [
-        {"label": f"动量效率 (20日 ER · 门槛{er_min})", "score": _clamp_score(er_score), "note": f"当前 ER={er:.2f}，{'达到有效趋势门槛' if er >= er_min else '低于门槛，属震荡噪声'}"},
+        {"label": f"动量效率 (20日ER={er:.2f} / 8日ER={er8:.2f})", "score": _clamp_score(er_score), "note": f"主趋势ER20={er:.2f}(门槛{er_min}) · 波段ER8={er8:.2f}(门槛0.38)"},
         {"label": "均线结构 (MA10 / MA20 / MA60)", "score": _clamp_score(trend_bias), "note": f"MA10={fmt(ma10)} · MA20={fmt(ma20)} · MA60={fmt(ma60)}"},
         {"label": "波动率状态 (ATR20 / ATR60)", "score": vol_score, "note": f"ATR20={atr20:.1f}（相对 60 日均波 {vol_ratio:.2f}×）"},
-        {"label": "统计赔率 (R:R ≥ 1.8 门控)", "score": rr_score, "note": (f"实时盈亏比 {rr_val:.2f}:1，{'达标放行' if (rr_val >= 1.8 and not veto_reason) else '低于 1.8:1 门槛'}" if rr_val is not None else "未触发有效趋势或已由前置风控否决")},
+        {"label": f"统计赔率 ({'波段R:R≥1.5' if signal_mode=='swing' else '主趋势R:R≥1.8'})", "score": rr_score, "note": (f"实时盈亏比 {rr_val:.2f}:1，{'达标放行' if (rr_val >= min_rr_gate and not veto_reason) else '低于门槛'}" if rr_val is not None else "未触发有效趋势/波段或已由红线风控否决")},
         {"label": f"持仓量共振 ({oi_res['regime']})", "score": oi_res["score"], "note": oi_res["note"]},
         {"label": f"期限结构 ({ts_res['regime']})", "score": ts_res["score"], "note": ts_res["note"]},
         {"label": f"基本面量化 ({fund_res['regime']})", "score": fund_res["score"], "note": fund_res.get("summary") or "基本面因子中性。"},
@@ -1414,43 +1560,22 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
         "oi": oi_res,
         "term_structure": ts_res,
         "fundamentals": fund_res,
+        "signal_mode": signal_mode,
+        "er8": round(er8, 3),
+        "size_mult": round(size_mult, 2),
+        "soft_penalties": soft_penalties,
     }
-    item["modelDiff"] = f"v11.6 多因子量化+自动换月：{verify_info['detail']}。融合 {contract} 量价结构、持仓量共振、期限结构与基本面量化门控（{atr_mult}×ATR 吊灯止损 / R:R≥1.8）。"
+    item["modelDiff"] = f"v12.0 双引擎+分级降仓+双笔阶梯入场：{verify_info['detail']}。融合 20日主趋势 + 8日轻仓波段、3红线/软降仓门控、7日基本面TTL衰减与防洗盘移动止盈。"
     item["facts"] = [
         f"{last['date']} {contract} 最新收盘 {fmt(c)} {cfg['unit']}（日涨跌 {ret:+.2f}%，开 {fmt(o)} / 高 {fmt(last['high'])} / 低 {fmt(last['low'])}）。",
-        f"20 日通道 [{fmt(l20)}, {fmt(h20)}]，当前位于 {pos_in_ch*100:.0f}% 分位，MA20={fmt(ma20)}，ATR20={atr20:.1f}。",
+        f"20 日通道 [{fmt(l20)}, {fmt(h20)}]，当前位于 {pos_in_ch*100:.0f}% 分位，MA20={fmt(ma20)}，ATR20={atr20:.1f}，ER20={er:.2f} / ER8={er8:.2f}。",
         f"数据质量校验：{verify_info['detail']}；合约乘数 {mult} 单位/手。"
     ]
     if rolled_from:
         item["facts"].insert(0, f"主力合约自动换月提醒：由 {rolled_from} 切换至 {contract}，切换日自动进入冷却观望。")
     if item["id"] in ("bu", "p") and crude_ctx is not None:
         item["facts"].append(f"关联原油 {crude_ctx.get('contract','SC')}（{crude_ctx['date']}）收盘 {crude_ctx['close']}，1日 {crude_ctx['ret1']:+.2f}% / 3日 {crude_ctx['ret3']:+.2f}%。")
-    if item["id"] == "lc":
-        apply_lithium_profile(item, rows, cfg, atr20, er)
-
-
-def apply_lithium_profile(item: dict, rows: list, cfg: dict, atr20: float, er: float):
-    """LC2705专属说明；产业指标缺失明确显示，不用其他品种台账代填。"""
-    c = rows[-1]["close"]
-    item["modelDiff"] += " 指定LC2705单合约，不与LC0主连混算、不自动换月；ER≥0.40、2.5×ATR为未校准保守初值，非盈利承诺。"
-    item["facts"].extend([
-        f"碳酸锂专属波动：ATR20/价格={atr20/c:.2%}，ER20={er:.3f}；1吨/手，最小变动20元/吨，一跳20元/手。涨跌幅为对昨收，并非交易所对昨结口径。",
-        "仅日盘、无夜盘；晨报沿用上一完整日盘，不能将夜间抓取时间当作新成交时间。跳空、连续封板和提保可能使止损无法按预设价成交。",
-        "库存须区分冶炼厂/下游/贸易环节与交易所仓单；仓单注销不等于实际消费，总库存下降也不自动代表电池级可交割货紧缺。",
-        "供给跟踪锂辉石进口与到岸成本、锂云母矿山环保/采矿政策、盐湖季节性产量、冶炼开工和检修；成本线不是硬底，停产传闻须核验。",
-        "需求区分磷酸铁锂/三元正极排产、动力/储能电芯、终端装机与出口；排产、出货和实际消耗不可等同。",
-        "LC2705对应2027年5月供需预期：检视节后复产、盐湖季节变化及订单兑现，不把当前淡旺季机械外推到五月。",
-        "基差使用同日同口径含税电池级现货减LC2705；工碳/电碳等级、品牌、交割新规须区分。月差只反映曲线，不能单独证明缺货或产能过剩。",
-        "风险预算建议上限0.5%权益；一手风险加手续费和滑点超预算则0手，不因保证金较低而加杠杆。20%保证金仅测算假设，实际保证金、手续费、涨跌停和限仓以最新公告/期货公司为准。",
-    ])
-    item["sources"] = [
-        {"name": "广期所碳酸锂合约规格（非当日行情）", "url": "http://www.gfex.com.cn/gfex/tsl/sspz.shtml"},
-        {"name": "广期所碳酸锂业务细则（LC2610及以后交割规则须留意）", "url": "http://www.gfex.com.cn/gfex/pzxz/202307/1691b8534c2a489ebc84dba2215ca3de.shtml"},
-        {"name": "东方财富LC2705行情", "url": "https://quote.eastmoney.com/qihuo/lc2705.html"},
-    ]
-    if item.get("tradeParams"):
-        item["tradeParams"]["sizing"] = "研究预案：单笔≤0.5%权益；一手风险+费用滑点超过预算则0手；保证金为假设估算"
-
+    return item
 
 
 def record_and_score_history(hist_path: Path, item: dict, last_bar: dict, now_str: str, strict_limit_fill: bool = False):
@@ -1504,14 +1629,19 @@ def record_and_score_history(hist_path: Path, item: dict, last_bar: dict, now_st
                 if rec["signal"] == "bull":
                     risk = max(e - sl, 1e-6)
                     eff_sl = e if rec.get("breakeven_armed") else sl
-                    if lo <= eff_sl:
+                    be_whipsaw_buf = 0.3 * (risk / 1.8) if rec.get("breakeven_armed") else 0.0
+                    be_triggered = (lo <= eff_sl - be_whipsaw_buf) or (lo <= eff_sl and cl <= eff_sl) if rec.get("breakeven_armed") else (lo <= eff_sl)
+                    if rec.get("breakeven_armed") and lo <= eff_sl and not be_triggered:
+                        rec["whipsaw_saved"] = int(rec.get("whipsaw_saved") or 0) + 1
+                        rec["note"] = f"{bar_date} 下影线虚破保本位但收盘站回（防洗盘缓冲保护）"
+                    if be_triggered:
                         exit_px = min(op, eff_sl) if op > 0 else eff_sl
                         r_val = round((exit_px - e) / risk, 2)
                         gapped = exit_px < eff_sl - 1e-6
                         if rec.get("breakeven_armed"):
                             rec["outcome"] = "breakeven_exit"
                             rec["r_multiple"] = min(0.0, r_val)
-                            rec["note"] = f"{bar_date} {'跳空穿透保本位 ' + str(exit_px) if gapped else '触发保本移动止损 ' + str(e)}（{rec['r_multiple']:+.2f}R）"
+                            rec["note"] = f"{bar_date} {'跳空穿透保本位 ' + str(exit_px) if gapped else '收盘确认触发保本移动止损 ' + str(e)}（{rec['r_multiple']:+.2f}R）"
                         else:
                             rec["outcome"] = "hit_sl"
                             rec["r_multiple"] = min(-1.0, r_val)
@@ -1531,14 +1661,19 @@ def record_and_score_history(hist_path: Path, item: dict, last_bar: dict, now_st
                 elif rec["signal"] == "bear":
                     risk = max(sl - e, 1e-6)
                     eff_sl = e if rec.get("breakeven_armed") else sl
-                    if hi >= eff_sl:
+                    be_whipsaw_buf = 0.3 * (risk / 1.8) if rec.get("breakeven_armed") else 0.0
+                    be_triggered = (hi >= eff_sl + be_whipsaw_buf) or (hi >= eff_sl and cl >= eff_sl) if rec.get("breakeven_armed") else (hi >= eff_sl)
+                    if rec.get("breakeven_armed") and hi >= eff_sl and not be_triggered:
+                        rec["whipsaw_saved"] = int(rec.get("whipsaw_saved") or 0) + 1
+                        rec["note"] = f"{bar_date} 上影线虚破保本位但收盘回落（防洗盘缓冲保护）"
+                    if be_triggered:
                         exit_px = max(op, eff_sl) if op > 0 else eff_sl
                         r_val = round((e - exit_px) / risk, 2)
                         gapped = exit_px > eff_sl + 1e-6
                         if rec.get("breakeven_armed"):
                             rec["outcome"] = "breakeven_exit"
                             rec["r_multiple"] = min(0.0, r_val)
-                            rec["note"] = f"{bar_date} {'跳空穿透保本位 ' + str(exit_px) if gapped else '触发保本移动止损 ' + str(e)}（{rec['r_multiple']:+.2f}R）"
+                            rec["note"] = f"{bar_date} {'跳空穿透保本位 ' + str(exit_px) if gapped else '收盘确认触发保本移动止损 ' + str(e)}（{rec['r_multiple']:+.2f}R）"
                         else:
                             rec["outcome"] = "hit_sl"
                             rec["r_multiple"] = min(-1.0, r_val)
@@ -1680,7 +1815,6 @@ SECTOR_GROUPS = {
     "黑色系(焦煤/螺纹)": {"jm", "rb"},
     "原油联动(沥青/棕榈)": {"bu", "p"},
     "农畜系(生猪/鸡蛋)": {"lh", "jd"},
-    "新能源材料(碳酸锂)": {"lc"},
 }
 
 
@@ -1703,9 +1837,6 @@ def load_calibrated_overrides(bt_report: dict, cid: str, base_cfg: dict, ref_dat
             return cfg
     rec = (bt_report.get("results") or {}).get(cid)
     if not rec:
-        return cfg
-    if cid == "lc" and rec.get("contract") != base_cfg["contract"]:
-        cfg["calib_source"] = "LC2705专属校准合约不匹配，保留初值"
         return cfg
     if rec.get("oos_passed_gate") is False or rec.get("insufficient_bars") is True or rec.get("beats_baseline") is False:
         cfg["calib_source"] = "默认分层参数（OOS门禁/样本量/基线对比未通过）"
@@ -1914,7 +2045,31 @@ def main():
                     verify_info["detail"] = f"{verify_info.get('detail', '')} · 已合并{rt_info.get('rt_source', '实时')}({rt_info.get('session_label', '')})"
                 term_ctx = fetch_term_structure(cfg, active_code, rows[-1]["close"], now.date())
                 fund_ctx = load_fundamental_factor(data_dir / "fundamentals.json", item["id"], now.date())
-                quant_evaluate(item, rows, verify_info, cfg, crude_ctx=crude_ctx, active_contract=active_code, rolled_from=(prev_contract if rolled else None), term_ctx=term_ctx, fund_ctx=fund_ctx)
+                proxy_ctx = None
+                if cfg.get("proxy_candidates") and active_code == cfg["contract"]:
+                    for p_code in cfg["proxy_candidates"]:
+                        try:
+                            p_rows, _ = fetch_kline_verified(cfg, p_code, now.date())
+                            if p_rows and len(p_rows) >= 21:
+                                proxy_ctx = {"proxy_code": p_code, "proxy_close": p_rows[-1]["close"], "target_close": rows[-1]["close"]}
+                                rows = p_rows
+                                break
+                        except Exception:
+                            continue
+                sub_ctx = None
+                if cfg.get("sub_contract"):
+                    try:
+                        s_rows, _ = fetch_kline_verified(cfg, cfg["sub_contract"], now.date())
+                        spot_px = None
+                        try:
+                            f_json = json.loads((data_dir / "fundamentals.json").read_text(encoding="utf-8"))
+                            spot_px = (f_json.get("commodities", {}).get(item["id"]) or {}).get("spot_price")
+                        except Exception:
+                            spot_px = None
+                        sub_ctx = evaluate_sub_contract_signal(cfg["sub_contract"], s_rows, rows[-1]["close"], spot_price=spot_px, breakout_band=cfg.get("sub_breakout_band"))
+                    except Exception:
+                        sub_ctx = None
+                quant_evaluate(item, rows, verify_info, cfg, crude_ctx=crude_ctx, active_contract=active_code, rolled_from=(prev_contract if rolled else None), term_ctx=term_ctx, fund_ctx=fund_ctx, proxy_ctx=proxy_ctx, sub_ctx=sub_ctx)
                 sess_item = rt_info.get("session_label") or infer_session_label(now, has_night_session=has_night)
                 item["dataSession"] = sess_item
                 item["barDate"] = rows[-1]["date"]
@@ -1934,10 +2089,6 @@ def main():
                 item["mainLabel"] = "⚠️ 暂停分析"
                 item["tradeParams"] = None
                 item["quickTip"] = "数据源采集失败，暂停输出方向与点位（绝不硬凑）"
-                if item["id"] == "lc":
-                    item["watchLines"] = {"entry": "暂停：指定LC2705数据或交割检查未通过",
-                                          "stopLoss": "不输出交易止损价", "takeProfit": "待数据和交割风险复核"}
-                    item["actionSummary"] = str(e)
                 print(f"[WARN] {item['name']} 失败: {e}")
     payload["updated_at"] = now.strftime("%Y-%m-%d %H:%M:%S")
     if succeeded:
@@ -1953,7 +2104,7 @@ def main():
             payload["updated_date"] = f"{latest_bd} {now.strftime('%H:%M')} {sess_lbl}"
     payload["portfolio_risk"] = compute_portfolio_risk(payload["commodities"])
     payload["source_monitor"] = detect_source_changes(prev_src_map, payload["commodities"], failed)
-    payload["model_version"] = "v11.6"
+    payload["model_version"] = "v12.0"
     if args.dry_run:
         print("[DRY-RUN] 测算完成，未写入磁盘文件。")
     else:

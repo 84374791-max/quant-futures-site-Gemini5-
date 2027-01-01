@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""独立量化期货网站部署健康巡检脚本 v11.6（零外部依赖）
+"""独立量化期货网站部署健康巡检脚本 v12.0（零外部依赖）
 校验项：
 1. 核心文件完整性（index.html + 4份核心JSON + 3份核心脚本）
 2. 严格 RFC-8259 JSON 解析（禁止 NaN/Infinity）
@@ -22,7 +22,7 @@ REQUIRED_FILES = [
     "scripts/backtest_calibrate.py",
     "scripts/run_tests.py",
 ]
-EXPECTED_IDS = {"jm", "rb", "bu", "p", "lh", "jd", "lc"}
+EXPECTED_IDS = {"jm", "rb", "bu", "p", "lh", "jd"}
 
 
 def _reject_nan(val: str):
@@ -126,8 +126,9 @@ def run_health_check(root: Path = ROOT) -> list:
                 risk_pts = abs(e_mid - float(sl))
                 reward_pts = abs(float(tp1) - e_mid)
                 rr = (reward_pts / risk_pts) if risk_pts > 0 else 0.0
-                if rr < 1.78:
-                    errors.append(f"Actionable R:R below 1.8 gate in {cid}: {rr:.2f}:1")
+                min_rr = 1.48 if tp.get("signalMode") == "swing" else 1.78
+                if rr < min_rr:
+                    errors.append(f"Actionable R:R below {min_rr + 0.02:.1f} gate in {cid}: {rr:.2f}:1")
                 bmin, bmax = b.get("min"), b.get("max")
                 if bmin is None or bmax is None or float(bmin) >= float(bmax) or float(bmin) > min(el, eh, sl, tp1) or float(bmax) < max(el, eh, sl, tp1):
                     errors.append(f"Ruler min/max clips trade levels in {cid}: {b}")
