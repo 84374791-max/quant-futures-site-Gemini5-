@@ -11,10 +11,10 @@ from pathlib import Path
 SYMBOL_MAP = {
     "jm": {"name": "焦煤", "contract": "JM2705", "sina": "JM0", "em": "114.jm2705", "mult": 60, "tick": 0.5, "fee_rt": 18.0, "er_min": 0.35, "atr_mult": 2.0},
     "rb": {"name": "螺纹钢", "contract": "RB2705", "sina": "RB0", "em": "113.rb2705", "mult": 10, "tick": 1.0, "fee_rt": 6.0,  "er_min": 0.35, "atr_mult": 2.0},
-    "bu": {"name": "沥青", "contract": "BU2706", "sina": "BU0", "em": "113.bu2706", "mult": 10, "tick": 1.0, "fee_rt": 8.0,  "er_min": 0.35, "atr_mult": 2.0},
+    "bu": {"name": "沥青", "contract": "BU2703", "sina": "BU0", "em": "113.bu2703", "mult": 10, "tick": 1.0, "fee_rt": 8.0,  "er_min": 0.35, "atr_mult": 2.0},
     "p":  {"name": "棕榈油", "contract": "P2705",  "sina": "P0",  "em": "114.p2705",  "mult": 10, "tick": 2.0, "fee_rt": 6.0,  "er_min": 0.35, "atr_mult": 2.2},
     "lh": {"name": "生猪", "contract": "LH2703", "sina": "LH0", "em": "114.lh2703", "mult": 16, "tick": 5.0, "fee_rt": 35.0, "er_min": 0.32, "atr_mult": 1.8},
-    "jd": {"name": "鸡蛋", "contract": "JD2706", "sina": "JD0", "em": "114.jd2706", "mult": 10, "tick": 1.0, "fee_rt": 10.0, "er_min": 0.32, "atr_mult": 1.8},
+    "jd": {"name": "鸡蛋", "contract": "JD2703", "sina": "JD0", "em": "114.jd2703", "mult": 10, "tick": 1.0, "fee_rt": 10.0, "er_min": 0.32, "atr_mult": 1.8},
 }
 HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"}
 MIN_WALKFORWARD_BARS = 150

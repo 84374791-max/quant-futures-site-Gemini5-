@@ -23,10 +23,10 @@ EVENING_IDS = ["jm", "rb", "bu", "p"]
 SYMBOL_MAP = {
     "jm": {"prefix": "JM", "em_mkt": "114", "contract": "JM2705", "roll_months": [1, 5, 9],          "decimals": 1, "mult": 60, "tick": 0.5, "margin_rate": 0.16, "er_min": 0.35, "atr_mult": 2.0, "unit": "元/吨"},
     "rb": {"prefix": "RB", "em_mkt": "113", "contract": "RB2705", "roll_months": [1, 5, 10],         "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.12, "er_min": 0.35, "atr_mult": 2.0, "unit": "元/吨"},
-    "bu": {"prefix": "BU", "em_mkt": "113", "contract": "BU2706", "roll_months": [1, 3, 4, 6, 9, 12],   "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.18, "er_min": 0.35, "atr_mult": 2.0, "unit": "元/吨", "proxy_candidates": ["BU2703", "BU2705", "BU2704"]},
+    "bu": {"prefix": "BU", "em_mkt": "113", "contract": "BU2703", "roll_months": [1, 3, 4, 6, 9, 12],   "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.18, "er_min": 0.35, "atr_mult": 2.0, "unit": "元/吨"},
     "p":  {"prefix": "P",  "em_mkt": "114", "contract": "P2705",  "roll_months": [1, 5, 9],          "decimals": 0, "mult": 10, "tick": 2.0, "margin_rate": 0.12, "er_min": 0.35, "atr_mult": 2.2, "unit": "元/吨"},
     "lh": {"prefix": "LH", "em_mkt": "114", "contract": "LH2703", "roll_months": [1, 3, 5, 7, 9, 11],"decimals": 0, "mult": 16, "tick": 5.0, "margin_rate": 0.14, "er_min": 0.32, "atr_mult": 1.8, "unit": "元/吨", "sub_contract": "LH2705", "sub_breakout_band": [9750, 9800]},
-    "jd": {"prefix": "JD", "em_mkt": "114", "contract": "JD2706", "roll_months": [1, 5, 6, 9],       "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.12, "er_min": 0.32, "atr_mult": 1.8, "unit": "元/500kg", "proxy_candidates": ["JD2702", "JD2705"]},
+    "jd": {"prefix": "JD", "em_mkt": "114", "contract": "JD2703", "roll_months": [1, 3, 5, 6, 9],    "decimals": 0, "mult": 10, "tick": 1.0, "margin_rate": 0.12, "er_min": 0.32, "atr_mult": 1.8, "unit": "元/500kg"},
 }
 CRUDE_CFG = {"prefix": "SC", "em_mkt": "142", "contract": "SC2702", "roll_months": list(range(1, 13))}
 HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"}
@@ -78,10 +78,10 @@ def http_get_retry(url: str, retries: int = 2, timeout: int = 12, encoding: str 
     raise last_err
 
 
-def generate_candidate_contracts(cfg: dict, ref_date: datetime.date, count: int = 3) -> list:
-    """生成未来有效的候选主力合约代码，自动跳过距离交割月首日 ≤35 天的临近交割合约。"""
+def generate_candidate_contracts(cfg: dict, ref_date: datetime.date, count: int = 3, min_days_to_delivery: int = 35) -> list:
+    """生成未来有效的候选主力合约代码，自动跳过距离交割月首日 ≤min_days_to_delivery 天的临近交割合约。"""
     cands = []
-    cutoff = ref_date + datetime.timedelta(days=35)
+    cutoff = ref_date + datetime.timedelta(days=min_days_to_delivery)
     y = ref_date.year
     for year_offset in (0, 1, 2):
         yr = y + year_offset
@@ -185,9 +185,9 @@ def should_rollover(prev_contract: str, best_code: str, liq_map: dict, valid_can
     return best_liq >= prev_liq * hysteresis
 
 
-def resolve_active_contract(cfg: dict, prev_contract: str, ref_date: datetime.date) -> tuple:
-    """自动识别当前流动性最高的主力合约，并带 15% 滞回防抖检测主力换月。"""
-    cands = generate_candidate_contracts(cfg, ref_date, count=3)
+def resolve_active_contract(cfg: dict, prev_contract: str, ref_date: datetime.date, early_roll_ratio: float = 0.70, min_days_to_delivery: int = 40) -> tuple:
+    """自动识别主力合约并提前 5-10 天换月：距交割月 ≤40 天强制切换，或次主力流动性达当前主力 70%（且 ≥5万）时提前顺延换月。"""
+    cands = generate_candidate_contracts(cfg, ref_date, count=3, min_days_to_delivery=min_days_to_delivery)
     liq_map = {}
     best_code = cands[0]
     best_liq = -1.0
@@ -203,8 +203,17 @@ def resolve_active_contract(cfg: dict, prev_contract: str, ref_date: datetime.da
     if best_liq <= 0:
         best_code = prev_contract if prev_contract in cands else cands[0]
         return best_code, bool(prev_contract and prev_contract != best_code)
-    if prev_contract in cands and not should_rollover(prev_contract, best_code, liq_map, cands):
-        return prev_contract, False
+    if prev_contract in cands:
+        prev_ym = _contract_yymm(prev_contract)
+        prev_liq = float(liq_map.get(prev_contract, 0.0))
+        later_cands = [c for c in cands if _contract_yymm(c) > prev_ym]
+        if later_cands and prev_liq > 0:
+            next_best = max(later_cands, key=lambda c: float(liq_map.get(c, 0.0)))
+            next_liq = float(liq_map.get(next_best, 0.0))
+            if next_liq >= max(50000.0, prev_liq * early_roll_ratio):
+                return next_best, True
+        if not should_rollover(prev_contract, best_code, liq_map, cands):
+            return prev_contract, False
     return best_code, bool(prev_contract and prev_contract != best_code)
 
 
@@ -1531,18 +1540,35 @@ def quant_evaluate(item: dict, rows: list, verify_info: dict, cfg: dict, crude_c
         }
         item["watchReason"] = {"whyNot": veto_reason[2], "trigger": veto_reason[3]}
 
-    # v12.0 主力代理双轨映射（如 BU2706 / JD2706）
-    if proxy_ctx and isinstance(proxy_ctx, dict) and item.get("tradeParams") is not None:
-        item["tradeParams"] = map_proxy_levels(
-            item["tradeParams"],
-            proxy_close=float(proxy_ctx["proxy_close"]),
-            target_close=float(proxy_ctx["target_close"]),
-            tick=tick,
-            dec=dec,
-            proxy_code=proxy_ctx["proxy_code"],
-            target_code=contract,
-        )
-        item["price"] = fmt(float(proxy_ctx["target_close"]))
+    # v12.0 主力代理双轨映射（如 BU2706 / JD2706）：无论观望或出信号，价格/涨跌幅/通道条均严格还原至指定合约
+    if proxy_ctx and isinstance(proxy_ctx, dict):
+        p_close = float(proxy_ctx["proxy_close"])
+        t_close = float(proxy_ctx["target_close"])
+        if item.get("tradeParams") is not None:
+            item["tradeParams"] = map_proxy_levels(
+                item["tradeParams"],
+                proxy_close=p_close,
+                target_close=t_close,
+                tick=tick,
+                dec=dec,
+                proxy_code=proxy_ctx["proxy_code"],
+                target_code=contract,
+            )
+        elif isinstance(item.get("watchLines"), dict) and isinstance(item["watchLines"].get("channelBar"), dict):
+            spread = t_close - p_close
+            cb = item["watchLines"]["channelBar"]
+            item["watchLines"]["channelBar"] = {
+                "low": round_to_tick(float(cb["low"]) + spread, tick, dec),
+                "high": round_to_tick(float(cb["high"]) + spread, tick, dec),
+                "curr": round_to_tick(t_close, tick, dec),
+                "ma20": round_to_tick(float(cb["ma20"]) + spread, tick, dec),
+            }
+        item["price"] = fmt(t_close)
+        t_prev = proxy_ctx.get("target_prev_close")
+        if t_prev and float(t_prev) > 0:
+            t_ret = (t_close / float(t_prev) - 1.0) * 100.0
+            item["changePct"] = f"{t_ret:+.2f}%"
+            item["changeDir"] = "up" if t_ret >= 0 else "down"
 
     if sub_ctx and isinstance(sub_ctx, dict):
         item["subContractSignal"] = sub_ctx
@@ -2045,13 +2071,19 @@ def main():
                     verify_info["detail"] = f"{verify_info.get('detail', '')} · 已合并{rt_info.get('rt_source', '实时')}({rt_info.get('session_label', '')})"
                 term_ctx = fetch_term_structure(cfg, active_code, rows[-1]["close"], now.date())
                 fund_ctx = load_fundamental_factor(data_dir / "fundamentals.json", item["id"], now.date())
+                target_rows = rows
                 proxy_ctx = None
                 if cfg.get("proxy_candidates") and active_code == cfg["contract"]:
                     for p_code in cfg["proxy_candidates"]:
                         try:
                             p_rows, _ = fetch_kline_verified(cfg, p_code, now.date())
                             if p_rows and len(p_rows) >= 21:
-                                proxy_ctx = {"proxy_code": p_code, "proxy_close": p_rows[-1]["close"], "target_close": rows[-1]["close"]}
+                                proxy_ctx = {
+                                    "proxy_code": p_code,
+                                    "proxy_close": p_rows[-1]["close"],
+                                    "target_close": target_rows[-1]["close"],
+                                    "target_prev_close": target_rows[-2]["close"] if len(target_rows) >= 2 else None,
+                                }
                                 rows = p_rows
                                 break
                         except Exception:
@@ -2074,8 +2106,8 @@ def main():
                 item["dataSession"] = sess_item
                 item["barDate"] = rows[-1]["date"]
                 item["eventAlert"] = check_event_window(events_list, item["id"], now, hours_ahead=24)
-                if not args.dry_run and should_record_official_history(sess_item, rows[-1]["date"], now.strftime("%Y-%m-%d")):
-                    record_and_score_history(hist_path, item, rows[-1], now.strftime("%Y-%m-%d %H:%M:%S"))
+                if not args.dry_run and should_record_official_history(sess_item, target_rows[-1]["date"], now.strftime("%Y-%m-%d")):
+                    record_and_score_history(hist_path, item, target_rows[-1], now.strftime("%Y-%m-%d %H:%M:%S"))
                 succeeded.append(item["id"])
                 if rolled:
                     rolled_items.append(f"{item['name']}({prev_contract}->{active_code})")
