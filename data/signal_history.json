@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-01 20:58:24",
+  "updated_at": "2027-01-02 07:57:54",
   "summary": {
     "total_records": 21,
     "directional_trades": 11,
@@ -83,10 +83,10 @@
     {
       "date": "2026-12-31",
       "id": "jd",
-      "contract": "JD2706",
+      "contract": "JD2703",
       "signal": "watch",
       "label": "⏸ 观望",
-      "ref_price": 2855.0,
+      "ref_price": 2817.0,
       "entry_low": null,
       "entry_high": null,
       "entry_mid": null,
@@ -95,7 +95,7 @@
       "tp1": null,
       "outcome": "watch",
       "r_multiple": null,
-      "note": "震荡无势（ER20=0.00 / ER8=0.06），暂不入场"
+      "note": "震荡无势（ER20=0.06 / ER8=0.17），暂不入场"
     },
     {
       "date": "2026-12-31",
@@ -108,11 +108,11 @@
       "entry_high": 8405.0,
       "entry_mid": 8352.5,
       "entry_touched": false,
-      "stop": 8605.0,
+      "stop": 8570.0,
       "tp1": 7815.0,
       "outcome": "open",
       "r_multiple": null,
-      "note": "趋势偏空（100%仓·R:R 2.1:1），40%底仓+60%浅反抽"
+      "note": "趋势偏空（100%仓·R:R 2.4:1），40%底仓+60%浅反抽"
     },
     {
       "date": "2026-12-31",
@@ -134,16 +134,16 @@
     {
       "date": "2026-12-31",
       "id": "bu",
-      "contract": "BU2706",
+      "contract": "BU2703",
       "signal": "bull",
       "label": "▲ 波段轻多(25%)",
       "ref_price": 4430.0,
-      "entry_low": 4106.0,
-      "entry_high": 4181.0,
-      "entry_mid": 4143.5,
+      "entry_low": 4355.0,
+      "entry_high": 4430.0,
+      "entry_mid": 4392.5,
       "entry_touched": false,
-      "stop": 3967.0,
-      "tp1": 4426.0,
+      "stop": 4216.0,
+      "tp1": 4675.0,
       "outcome": "open",
       "r_multiple": null,
       "note": "轻仓波段多（25%仓·R:R 1.5:1），40%底仓+60%浅回踩"
